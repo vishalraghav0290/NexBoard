@@ -6,13 +6,7 @@ function brightness(hex: string) {
   return (n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114
 }
 export function draw(ctx: CanvasRenderingContext2D, e: Item, paper: string, editing = false) {
-  // Keep neutral ink legible on a changed background without rewriting saved drawings.
-  const ink =
-    e.strokeColor === '#000000' && brightness(paper) < 64
-      ? '#ffffff'
-      : e.strokeColor === '#ffffff' && brightness(paper) > 235
-        ? '#172033'
-        : e.strokeColor
+  const ink = strokeInk(e, paper)
   ctx.save()
   ctx.globalAlpha = (e.opacity ?? 100) / 100
   ctx.lineWidth = e.strokeWidth
@@ -60,39 +54,65 @@ export function draw(ctx: CanvasRenderingContext2D, e: Item, paper: string, edit
     ctx.stroke()
   }
   if (e.text && !editing) {
-    const b = getElementBounds(e),
-      lines = e.text.split('\n'),
-      label = e.type !== 'text'
-    const align = e.textAlign ?? (label ? 'center' : 'left')
-    const span = b.maxX - b.minX,
-      height = b.maxY - b.minY
-    const available = Math.max(
-      1,
-      span * (e.type === 'diamond' ? 0.54 : e.type === 'ellipse' ? 0.76 : 1) - 14,
-    )
-    let font = size(e)
-    ctx.font = font + 'px ' + family(e)
-    if (label) {
-      let widest = 1
-      for (const line of lines) widest = Math.max(widest, ctx.measureText(line).width)
-      font *= Math.min(
-        1,
-        available / widest,
-        Math.max(1, height * (e.type === 'diamond' ? 0.55 : 0.78)) / (font * 1.25 * lines.length),
-      )
-    }
-    ctx.font = font + 'px ' + family(e)
+    const t = textLayout(ctx, e, paper)
+    ctx.font = t.font + 'px ' + family(e)
     ctx.textBaseline = 'middle'
-    ctx.textAlign = align
-    ctx.fillStyle = ink
-    if (label && e.fillColor && e.fillColor !== 'transparent') {
-      ctx.fillStyle = brightness(e.fillColor) > 150 ? '#172033' : '#ffffff'
-    }
-    const margin = label ? (span - available) / 2 : 0
-    const left =
-      align === 'center' ? b.minX + span / 2 : align === 'right' ? b.maxX - margin : b.minX + margin
-    const top = label ? b.minY + (height - lines.length * font * 1.25) / 2 : b.minY
-    lines.forEach((line, i) => ctx.fillText(line, left, top + (i + 0.5) * font * 1.25))
+    ctx.textAlign = t.align
+    ctx.fillStyle = t.color
+    const anchor = t.left + (t.align === 'center' ? t.width / 2 : t.align === 'right' ? t.width : 0)
+    t.lines.forEach((line, i) => ctx.fillText(line, anchor, t.top + (i + 0.5) * t.lineHeight))
   }
   ctx.restore()
+}
+
+function strokeInk(e: Item, paper: string) {
+  // Keep neutral ink legible on a changed background without rewriting saved drawings.
+  return e.strokeColor === '#000000' && brightness(paper) < 64
+    ? '#ffffff'
+    : e.strokeColor === '#ffffff' && brightness(paper) > 235
+      ? '#172033'
+      : e.strokeColor
+}
+
+// One layout for live typing, saved text and PNG output. Coordinates are in board units.
+export function textLayout(ctx: CanvasRenderingContext2D, e: Item, paper: string) {
+  const lines = (e.text ?? '').split('\n')
+  const label = e.type !== 'text'
+  const align = e.textAlign ?? (label ? 'center' : 'left')
+  const b = getElementBounds(e),
+    span = b.maxX - b.minX,
+    height = b.maxY - b.minY
+  const width = label
+    ? Math.max(1, span * (e.type === 'diamond' ? 0.54 : e.type === 'ellipse' ? 0.76 : 1) - 14)
+    : span
+  let font = size(e)
+  if (label) {
+    ctx.save()
+    ctx.font = font + 'px ' + family(e)
+    let widest = 1
+    for (const line of lines) widest = Math.max(widest, ctx.measureText(line).width)
+    ctx.restore()
+    font *= Math.min(
+      1,
+      width / widest,
+      Math.max(1, height * (e.type === 'diamond' ? 0.55 : 0.78)) / (font * 1.25 * lines.length),
+    )
+  }
+  const color =
+    label && e.fillColor && e.fillColor !== 'transparent'
+      ? brightness(e.fillColor) > 150
+        ? '#172033'
+        : '#ffffff'
+      : strokeInk(e, paper)
+  const lineHeight = font * 1.25
+  return {
+    lines,
+    align,
+    font,
+    color,
+    width,
+    lineHeight,
+    left: b.minX + (span - width) / 2,
+    top: label ? b.minY + (height - lines.length * lineHeight) / 2 : b.minY,
+  }
 }

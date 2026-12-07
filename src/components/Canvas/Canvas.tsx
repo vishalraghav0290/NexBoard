@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useBoard, useCamera } from '../../store/canvasStore'
+import { paperColor, useBoard, useCamera } from '../../store/canvasStore'
 import type { CanvasElement as Item, Point } from '../../types/canvas.types'
 import {
   distance,
@@ -12,12 +12,12 @@ import {
   isLine,
   move,
   family,
-  size,
   type Bounds,
 } from '../../utils/hittest'
 import { getScreenToWorld } from '../../utils/math'
 import { shortcuts, wheel, panZoom } from './interaction'
 import { paint } from './paint'
+import { textLayout } from '../../utils/render'
 
 const board = useBoard.getState
 function world(p: Point) {
@@ -40,6 +40,7 @@ export default function Canvas() {
       preview: Item[] | undefined,
       box: Bounds | undefined,
       editor: HTMLTextAreaElement | undefined
+    let readyToType: { id: string; created: boolean } | undefined
     let editing: string | undefined,
       space = false,
       frame = 0
@@ -77,7 +78,7 @@ export default function Canvas() {
       refresh()
       cursor()
     }
-    function edit(at: Point, existing?: Item) {
+    function edit(at: Point, existing?: Item, firstKey = '') {
       if (editor || drag) return
       const s = board(),
         c = useCamera.getState()
@@ -92,44 +93,37 @@ export default function Canvas() {
       }
       const label = isBox(item)
       if (!label && item.type !== 'text') return
-      const p = label ? { x: item.x + item.width / 2, y: item.y + item.height / 2 } : item
+      readyToType = undefined
       const ta = document.createElement('textarea')
       editor = ta
       editing = item.id
-      ta.value = item.text ?? ''
+      ta.value = firstKey || item.text || ''
       ta.rows = 1
-      ta.setAttribute('aria-label', label ? 'Shape label' : 'Canvas text')
-      ta.placeholder = label ? 'Label' : 'Type here'
-      const font = Math.max(14, Math.min(54, size(item) * c.zoom))
-      Object.assign(ta.style, {
-        fontSize: font + 'px',
-        fontFamily: family(item),
-        lineHeight: '1.25',
-        textAlign: label ? 'center' : (item.textAlign ?? 'left'),
-      })
+      ta.wrap = 'off'
+      ta.className = 'canvas-editor'
+      ta.setAttribute('aria-label', label ? 'Text inside shape' : 'Canvas text')
+      const textAlign = label && !item.text ? ('center' as const) : item.textAlign
       const layout = () => {
-        const width = Math.min(
-          innerWidth - 24,
-          ta.value
-            .split('\n')
-            .reduce((width, line) => Math.max(width, line.length * font * 0.75 + 36), 164),
+        const t = textLayout(
+          canvas.getContext('2d')!,
+          { ...item, text: ta.value, textAlign },
+          paperColor(s),
         )
-        ta.style.width = width + 'px'
-        ta.style.height = 'auto'
-        ta.style.height = Math.min(ta.scrollHeight + 4, innerHeight * 0.55) + 'px'
-        ta.style.left =
-          Math.max(
-            12,
-            Math.min(innerWidth - width - 12, c.x + p.x * c.zoom - (label ? width / 2 : 9)),
-          ) + 'px'
-        ta.style.top =
-          Math.max(
-            12,
-            Math.min(
-              innerHeight - ta.offsetHeight - 12,
-              c.y + p.y * c.zoom - (label ? ta.offsetHeight / 2 : 7),
-            ),
-          ) + 'px'
+        // Allow room for the caret without moving the text's anchor.
+        const extra = label ? 4 : Math.max(4, 32 - t.width * c.zoom)
+        const offset = t.align === 'center' ? extra / 2 : t.align === 'right' ? extra : 0
+        Object.assign(ta.style, {
+          fontFamily: family(item),
+          fontSize: t.font * c.zoom + 'px',
+          lineHeight: t.lineHeight * c.zoom + 'px',
+          textAlign: t.align,
+          color: t.color,
+          caretColor: t.color,
+          left: c.x + t.left * c.zoom - offset + 'px',
+          top: c.y + t.top * c.zoom + 'px',
+          width: t.width * c.zoom + extra + 'px',
+          height: Math.ceil(t.lineHeight * t.lines.length * c.zoom) + 1 + 'px',
+        })
       }
       const close = (save: boolean) => {
         if (editor !== ta) return
@@ -142,7 +136,7 @@ export default function Canvas() {
         const updated = {
           ...item,
           text,
-          textAlign: label && !item.text ? ('center' as const) : item.textAlign,
+          textAlign,
         }
         const items = board().elements
         const drop = !text && !label
@@ -166,18 +160,19 @@ export default function Canvas() {
       }
       document.body.append(ta)
       layout()
-      ta.focus()
-      ta.select()
+      ta.focus({ preventScroll: true })
+      if (firstKey) ta.setSelectionRange(firstKey.length, firstKey.length)
+      else ta.select()
       refresh()
     }
     const find = (p: Point) =>
       board().elements.findLast((e) => hit(e, p, 6 / useCamera.getState().zoom))
     function double(e: MouseEvent) {
-      if (editor || space || board().tool !== 'select') return
+      if (editor || space || ['pan', 'eraser', 'freehand'].includes(board().tool)) return
       const p = world(e),
         item = find(p)
       if (item && isLine(item)) {
-        if (item.bend)
+        if (board().tool === 'select' && item.bend)
           board().commit(
             board().elements.map((el) => (el === item ? { ...el, bend: undefined } : el)),
           )
@@ -192,6 +187,7 @@ export default function Canvas() {
     }
     function down(e: PointerEvent) {
       if (e.button > 1) return
+      readyToType = undefined
       editor?.blur()
       canvas.focus({ preventScroll: true })
       canvas.setPointerCapture(e.pointerId)
@@ -211,6 +207,7 @@ export default function Canvas() {
         return
       }
       if (tool === 'text') {
+        e.preventDefault()
         const target = find(p)
         edit(p, target && (isBox(target) || target.type === 'text') ? target : undefined)
         return
@@ -267,6 +264,8 @@ export default function Canvas() {
           ? s.selected
           : [item.id]
       s.select(ids)
+      if (!additive && ids.length === 1 && isBox(item) && !item.text)
+        readyToType = { id: item.id, created: false }
       if (ids.includes(item.id)) drag = { ...base, kind: 'move', ids }
     }
     function motion(e: PointerEvent) {
@@ -360,6 +359,7 @@ export default function Canvas() {
         ) {
           const auto = !s.locked && item.type !== 'freehand'
           if (auto) s.setTool('select')
+          if (auto && isBox(item)) readyToType = { id: item.id, created: true }
           s.commit([...s.elements, item], auto ? [item.id] : [])
         }
       } else if (
@@ -393,6 +393,38 @@ export default function Canvas() {
         cursor()
         return
       }
+      // Immediately after drawing or selecting an empty shape, the first letter is
+      // text, even when it is also a tool shortcut. Esc returns to normal shortcuts.
+      if (
+        readyToType &&
+        e.target === canvas &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.isComposing &&
+        e.key.length === 1 &&
+        /[\p{L}\p{N}]/u.test(e.key)
+      ) {
+        const s = board()
+        const shape = s.elements.find((el) => el.id === readyToType?.id)
+        const similar =
+          !readyToType.created &&
+          e.shiftKey &&
+          e.key.toLowerCase() === 's' &&
+          s.elements.some((el) => el !== shape && el.type === shape?.type)
+        if (
+          !similar &&
+          shape &&
+          !shape.text &&
+          s.selected.length === 1 &&
+          s.selected[0] === shape.id
+        ) {
+          e.preventDefault()
+          edit(shape, shape, e.key)
+          return
+        }
+      }
+      if (!['Shift', 'Meta', 'Control', 'Alt'].includes(e.key)) readyToType = undefined
       shortcuts(e, () => {
         const s = board(),
           item = s.elements.find((el) => el.id === s.selected[0])

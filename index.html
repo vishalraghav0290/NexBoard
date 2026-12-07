@@ -4,18 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/n.png" />
-    <title>NexBoard — Free online whiteboard and flowchart maker</title>
+    <title>NexBoard — Free online whiteboard by Vishal Raghav</title>
+    <meta property="og:site_name" content="NexBoard" />
+    <meta name="author" content="Vishal Raghav" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
     <meta
       name="description"
-      content="Draw diagrams, sketch ideas and build flowcharts on an infinite canvas. Add labels, bend arrows and export PNGs. No sign-in. Drawings stay in your browser."
+      content="Create flowcharts and system diagrams on a free infinite whiteboard. Type inside shapes, bend arrows and export PNGs. No sign-in. Drawings stay in your browser."
     />
     <link rel="canonical" href="https://nexboard.vishalraghav.dev/" />
-    <meta property="og:title" content="NexBoard — Free online whiteboard" />
+    <meta property="og:title" content="NexBoard — Free online whiteboard by Vishal Raghav" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://nexboard.vishalraghav.dev/" />
     <meta
       property="og:description"
-      content="Sketch on an infinite canvas with editable labels, curved arrows and PNG export. No sign-in required."
+      content="Create flowcharts and system diagrams on a free infinite whiteboard. Type inside shapes, bend arrows and export PNGs. No sign-in. Drawings stay in your browser."
     />
     <meta property="og:image" content="https://nexboard.vishalraghav.dev/flowchart.png" />
     <meta
@@ -26,38 +29,120 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "NexBoard",
-        "url": "https://nexboard.vishalraghav.dev/",
-        "applicationCategory": "DesignApplication",
-        "operatingSystem": "Web",
-        "browserRequirements": "Requires JavaScript and HTML Canvas",
-        "isAccessibleForFree": true,
-        "author": {
-          "@type": "Person",
-          "name": "Vishal Raghav",
-          "url": "https://vishalraghav.dev/"
-        },
-        "screenshot": "https://nexboard.vishalraghav.dev/flowchart.png",
-        "featureList": [
-          "Infinite canvas",
-          "Editable shape labels",
-          "Curved arrows",
-          "PNG export",
-          "Local browser storage"
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://nexboard.vishalraghav.dev/#website",
+            "name": "NexBoard",
+            "alternateName": "NexBoard by Vishal Raghav",
+            "publisher": {
+              "@id": "https://nexboard.vishalraghav.dev/#creator"
+            },
+            "url": "https://nexboard.vishalraghav.dev/"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://nexboard.vishalraghav.dev/#app",
+            "name": "NexBoard",
+            "url": "https://nexboard.vishalraghav.dev/",
+            "description": "Create flowcharts and system diagrams on a free infinite whiteboard. Type inside shapes, bend arrows and export PNGs. No sign-in. Drawings stay in your browser.",
+            "author": {
+              "@id": "https://nexboard.vishalraghav.dev/#creator"
+            },
+            "applicationCategory": "DesignApplication",
+            "operatingSystem": "Web",
+            "browserRequirements": "Requires JavaScript and HTML Canvas",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "screenshot": "https://nexboard.vishalraghav.dev/flowchart.png",
+            "featureList": [
+              "Infinite canvas",
+              "Inline shape text",
+              "Curved arrows",
+              "PNG export",
+              "Local browser storage"
+            ]
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://nexboard.vishalraghav.dev/#home",
+            "name": "NexBoard — Free online whiteboard by Vishal Raghav",
+            "url": "https://nexboard.vishalraghav.dev/",
+            "mainEntity": {
+              "@id": "https://nexboard.vishalraghav.dev/#app"
+            },
+            "isPartOf": {
+              "@id": "https://nexboard.vishalraghav.dev/#website"
+            },
+            "description": "Create flowcharts and system diagrams on a free infinite whiteboard. Type inside shapes, bend arrows and export PNGs. No sign-in. Drawings stay in your browser."
+          },
+          {
+            "@type": "Person",
+            "@id": "https://nexboard.vishalraghav.dev/#creator",
+            "name": "Vishal Raghav",
+            "url": "https://vishalraghav.dev/",
+            "sameAs": "https://github.com/vishalraghav0290"
+          }
         ]
       }
     </script>
   </head>
   <body>
     <div id="root"></div>
-    <noscript>
-      <h1>NexBoard online whiteboard</h1>
+
+    <dialog id="shortcuts" aria-label="Keyboard shortcuts" class="panel">
+      <header>
+        <h1>NexBoard keyboard shortcuts</h1>
+        <form method="dialog"><button title="Close" aria-label="Close" autofocus>×</button></form>
+      </header>
       <p>
-        Enable JavaScript to draw on this device or
-        <a href="/guide.html">read the flowchart guide</a>.
+        NexBoard is a free online whiteboard by
+        <a href="https://vishalraghav.dev/" target="_blank" rel="noreferrer">Vishal Raghav</a>. Draw
+        a shape and start typing, or double-click to edit. Your drawing stays in this browser.
+        Export a PNG to share it.
       </p>
-    </noscript>
+      <nav aria-label="Drawing guides">
+        <a href="/guide.html" target="_blank" rel="noreferrer">Flowchart guide</a
+        ><a href="/system-design.html" target="_blank" rel="noreferrer">System diagram guide</a>
+      </nav>
+      <div>Select · Hand · Pencil · Eraser<kbd>V · H · P · E</kbd></div>
+      <div>Rectangle · Ellipse · Diamond<kbd>R · O · D</kbd></div>
+      <div>Line · Arrow · Text<kbd>L · A · T</kbd></div>
+      <div>Repeat drawing tool<kbd>Q</kbd></div>
+      <div>Add to selection<kbd>Shift + click</kbd></div>
+      <div>Select same type<kbd>Shift + S</kbd></div>
+      <div>Select all · Duplicate<kbd>⌘/Ctrl A · D</kbd></div>
+      <div>Move 1 or 10 pixels<kbd>Arrows · Shift + arrows</kbd></div>
+      <div>Square, circle or 45° line<kbd>Shift + drag</kbd></div>
+      <div>Edit text<kbd>Double-click · Enter</kbd></div>
+      <div>New line · Cancel edit<kbd>Shift + Enter · Esc</kbd></div>
+      <div>Bend line or arrow<kbd>Drag middle dot</kbd></div>
+      <div>Pan<kbd>Two-finger scroll · Space + drag</kbd></div>
+      <div>Zoom<kbd>Pinch · Ctrl/⌘ + scroll</kbd></div>
+      <div>Fit board · Fit selection<kbd>Shift + 1 · Shift + 2</kbd></div>
+      <div>Reset zoom<kbd>0</kbd></div>
+      <div>Undo · Redo<kbd>⌘/Ctrl Z · Shift Z</kbd></div>
+    </dialog>
+    <noscript
+      ><article>
+        <h2>NexBoard online whiteboard</h2>
+        <p>
+          NexBoard is a free online whiteboard by
+          <a href="https://vishalraghav.dev/" target="_blank" rel="noreferrer">Vishal Raghav</a>.
+          Draw a shape and start typing, or double-click to edit. Your drawing stays in this
+          browser. Export a PNG to share it.
+        </p>
+        <p>Enable JavaScript to open the canvas or read a guide below.</p>
+        <nav aria-label="Drawing guides">
+          <a href="/guide.html" target="_blank" rel="noreferrer">Flowchart guide</a
+          ><a href="/system-design.html" target="_blank" rel="noreferrer">System diagram guide</a>
+        </nav>
+      </article></noscript
+    >
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

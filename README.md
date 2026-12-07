@@ -1,8 +1,10 @@
 # NexBoard
 
-[Open the whiteboard](https://nexboard.vishalraghav.dev/) · [Flowchart guide](https://nexboard.vishalraghav.dev/guide.html)
+[Open the whiteboard](https://nexboard.vishalraghav.dev/) · [Flowchart guide](https://nexboard.vishalraghav.dev/guide.html) · [System diagram guide](https://nexboard.vishalraghav.dev/system-design.html)
 
 Draw shapes and freehand sketches, label them, bend arrows and export a PNG. NexBoard saves the current drawing in this browser. Undo and redo history lasts until you reload. Use the keyboard button or press **?** for the shortcuts.
+
+Draw a rectangle, ellipse or diamond and type your first word directly. Double-click to edit existing text. **Enter** saves, **Shift + Enter** adds a line and **Esc** cancels. Press **Esc** before using letter shortcuts on a newly drawn empty shape.
 
 ![NexBoard with two labeled shapes and a curved arrow](public/flowchart.png)
 

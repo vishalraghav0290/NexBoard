@@ -55,11 +55,56 @@ try {
     (await items()).map((item) => item.x),
     [326, 348],
   )
+  await key('r')
+  await drag(580, 390, 780, 480)
+  await key('Shift+KeyS')
+  await page.keyboard.type('tart')
+  assert.equal(await page.locator('textarea').inputValue(), 'Start')
+  await key('Escape')
+  await page.mouse.click(680, 445)
+  await page.keyboard.type('Vote')
+  assert.equal(await page.locator('textarea').inputValue(), 'Vote')
+  await key('Escape')
   await click('Clear canvas')
   await key('v')
   await page.getByRole('button', { name: 'dots', exact: true }).click()
-  await key('r')
+  // Use real keyboard input rather than filling an unfocused field.
+  const typing = page.locator('textarea')
+  await page.getByRole('button', { name: 'Rectangle', exact: true }).click()
   await drag(310, 270, 520, 380)
+  await page.keyboard.type('Start here')
+  assert.equal(await typing.inputValue(), 'Start here')
+  const appearance = await typing.evaluate((el) => {
+    const css = getComputedStyle(el)
+    return [
+      document.activeElement === el,
+      el.placeholder,
+      css.backgroundColor,
+      css.borderWidth,
+      css.outlineStyle,
+      css.boxShadow,
+    ]
+  })
+  assert.deepEqual(appearance, [true, '', 'rgba(0, 0, 0, 0)', '0px', 'none', 'none'])
+  await key('Shift+Enter')
+  await page.keyboard.type('Next')
+  await key('Enter')
+  assert.equal((await items())[0].text, 'Start here\nNext')
+  await page.getByRole('button', { name: 'Rectangle', exact: true }).click()
+  await page.mouse.dblclick(400, 325)
+  assert.ok(await typing.evaluate((el) => document.activeElement === el))
+  await page.keyboard.type('Hello')
+  await key('Enter')
+  assert.equal((await items())[0].text, 'Hello')
+  assert.equal((await items()).length, 1)
+  await page.getByRole('button', { name: 'Text', exact: true }).click()
+  await page.mouse.click(400, 325)
+  await page.keyboard.type('Cancel me')
+  assert.equal(await typing.inputValue(), 'Cancel me')
+  await key('Escape')
+  assert.equal((await items())[0].text, 'Hello')
+  await key('v')
+  await page.mouse.click(400, 325)
   await click('Fill #dbe4ff')
   await click('dashed')
   assert.equal((await items())[0].fillColor, '#dbe4ff')
@@ -164,6 +209,12 @@ try {
   await key('Shift+1')
   await key('?')
   await page.locator('dialog').waitFor()
+  assert.equal(await page.locator('dialog kbd').count(), 17)
+  assert.equal(await page.locator('dialog nav a').count(), 2)
+  await click('Close')
+  await page.locator('dialog').waitFor({ state: 'hidden' })
+  await click('Keyboard shortcuts (?)')
+  await page.locator('dialog').waitFor()
   await key('Escape')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
@@ -188,21 +239,41 @@ try {
     await page.locator('link[rel=canonical]').getAttribute('href'),
     'https://nexboard.vishalraghav.dev/',
   )
-  assert.equal(
-    JSON.parse(await page.locator('script[type="application/ld+json"]').textContent()).name,
-    'NexBoard',
-  )
-  await page.goto(published + 'guide.html')
-  assert.match(await page.locator('h1').textContent(), /flowchart/)
-  assert.equal(await page.locator('img').evaluate((img) => img.naturalWidth), 1280)
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
-  for (const path of ['robots.txt', 'sitemap.xml']) {
-    const response = await page.request.get(published + path)
-    assert.equal(response.status(), 200)
-    assert.match(await response.text(), /nexboard\.vishalraghav\.dev/)
+  const site = 'https://nexboard.vishalraghav.dev/'
+  const schema = async () =>
+    JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
+  const nodes = (await schema())['@graph']
+  const entity = (type) => nodes.find((node) => node['@type'] === type)
+  assert.equal(entity('WebSite').name, 'NexBoard')
+  assert.equal(entity('WebApplication').author['@id'], entity('Person')['@id'])
+  assert.equal(entity('WebPage').mainEntity['@id'], entity('WebApplication')['@id'])
+  const sitemap = await (await page.request.get(published + 'sitemap.xml')).text()
+  const robots = await (await page.request.get(published + 'robots.txt')).text()
+  assert.ok(robots.includes('Sitemap: ' + site + 'sitemap.xml'))
+  assert.ok(sitemap.includes('<loc>' + site + '</loc>'))
+  const staticPage = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  })
+  await staticPage.goto(published)
+  assert.equal(await staticPage.locator('noscript nav a:visible').count(), 2)
+  for (const path of ['guide.html', 'system-design.html']) {
+    assert.ok(sitemap.includes('<loc>' + site + path + '</loc>'))
+    assert.equal(await staticPage.locator('noscript a[href="/' + path + '"]').count(), 1)
+    await page.goto(published + path)
+    assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), site + path)
+    const article = await schema()
+    assert.equal(article['@type'], 'TechArticle')
+    assert.equal(article.headline, await page.locator('h1').textContent())
+    assert.equal(article.url, site + path)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+    if (path === 'guide.html')
+      assert.equal(await page.locator('img').evaluate((img) => img.naturalWidth), 1280)
+    else assert.equal(await page.getByRole('img', { name: 'Short link lookup' }).count(), 1)
   }
+  await staticPage.close()
   assert.deepEqual(errors, [])
-  console.log('Passed editor, history, export, gesture, reload and mobile checks.')
+  console.log('Passed editor, history, export, gesture, reload, mobile and discovery checks.')
 } finally {
   await browser.close()
   await server.close()
