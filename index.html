@@ -2,13 +2,62 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="/public/n.png" href="
-    /public/n.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NexBoard</title>
+    <link rel="icon" type="image/png" href="/n.png" />
+    <title>NexBoard — Free online whiteboard and flowchart maker</title>
+    <meta
+      name="description"
+      content="Draw diagrams, sketch ideas and build flowcharts on an infinite canvas. Add labels, bend arrows and export PNGs. No sign-in. Drawings stay in your browser."
+    />
+    <link rel="canonical" href="https://nexboard.vishalraghav.dev/" />
+    <meta property="og:title" content="NexBoard — Free online whiteboard" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://nexboard.vishalraghav.dev/" />
+    <meta
+      property="og:description"
+      content="Sketch on an infinite canvas with editable labels, curved arrows and PNG export. No sign-in required."
+    />
+    <meta property="og:image" content="https://nexboard.vishalraghav.dev/flowchart.png" />
+    <meta
+      property="og:image:alt"
+      content="The NexBoard editor with a curved arrow between two labeled shapes."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "NexBoard",
+        "url": "https://nexboard.vishalraghav.dev/",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Web",
+        "browserRequirements": "Requires JavaScript and HTML Canvas",
+        "isAccessibleForFree": true,
+        "author": {
+          "@type": "Person",
+          "name": "Vishal Raghav",
+          "url": "https://vishalraghav.dev/"
+        },
+        "screenshot": "https://nexboard.vishalraghav.dev/flowchart.png",
+        "featureList": [
+          "Infinite canvas",
+          "Editable shape labels",
+          "Curved arrows",
+          "PNG export",
+          "Local browser storage"
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>NexBoard online whiteboard</h1>
+      <p>
+        Enable JavaScript to draw on this device or
+        <a href="/guide.html">read the flowchart guide</a>.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

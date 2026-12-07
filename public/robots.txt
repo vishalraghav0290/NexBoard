@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nexboard.vishalraghav.dev/sitemap.xml

@@ -183,6 +183,24 @@ try {
   await touch('touchEnd', [])
   assert.ok((await camera()).zoom > mobileCamera.zoom)
   assert.equal((await items()).length, 4)
+  const published = server.resolvedUrls.local[0]
+  assert.equal(
+    await page.locator('link[rel=canonical]').getAttribute('href'),
+    'https://nexboard.vishalraghav.dev/',
+  )
+  assert.equal(
+    JSON.parse(await page.locator('script[type="application/ld+json"]').textContent()).name,
+    'NexBoard',
+  )
+  await page.goto(published + 'guide.html')
+  assert.match(await page.locator('h1').textContent(), /flowchart/)
+  assert.equal(await page.locator('img').evaluate((img) => img.naturalWidth), 1280)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+  for (const path of ['robots.txt', 'sitemap.xml']) {
+    const response = await page.request.get(published + path)
+    assert.equal(response.status(), 200)
+    assert.match(await response.text(), /nexboard\.vishalraghav\.dev/)
+  }
   assert.deepEqual(errors, [])
   console.log('Passed editor, history, export, gesture, reload and mobile checks.')
 } finally {
