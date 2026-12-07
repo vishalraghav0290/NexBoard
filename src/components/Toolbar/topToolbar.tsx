@@ -1,80 +1,82 @@
-import { useCanvasStore } from "../../store/canvasStore";
-import type { ToolType } from "../../store/canvasStore";
+import {
+  MousePointer2,
+  Hand,
+  Pencil,
+  Eraser,
+  Square,
+  Circle,
+  Diamond,
+  Minus,
+  MoveUpRight,
+  Type,
+  Lock,
+  LockOpen,
+  Download,
+  Moon,
+  Sun,
+} from 'lucide-react'
+import { useBoard, paperColor } from '../../store/canvasStore'
+import { tools } from '../Canvas/interaction'
+import { exportToPNG } from '../../utils/export'
 
-const Icon = ({ src, alt, active }: { src: string; alt: string; active?: boolean }) => (
-  <img
-    src={src}
-    alt={alt}
-    width={18}
-    height={18}
-    draggable={false}
-    style={
-      active
-        ? { filter: 'invert(36%) sepia(76%) saturate(1352%) hue-rotate(200deg) brightness(97%) contrast(97%)' }
-        : { opacity: 0.65 }
-    }
-  />
-);
-
-const tools: { id: ToolType; icon: string; label: string }[] = [
-  { id: 'select',    icon: '/icons/select.svg',    label: 'Selection' },
-  { id: 'pan',       icon: '/icons/pan.svg',       label: 'Pan'       },
-  { id: 'freehand',  icon: '/icons/freehand.svg',  label: 'Draw'      },
-  { id: 'eraser',    icon: '/icons/eraser.svg',    label: 'Eraser'    },
-  { id: 'rectangle', icon: '/icons/rectangle.svg', label: 'Rectangle' },
-  { id: 'ellipse',   icon: '/icons/ellipse.svg',   label: 'Ellipse'   },
-  { id: 'line',      icon: '/icons/line.svg',      label: 'Line'      },
-  { id: 'text',      icon: '/icons/text.svg',      label: 'Text'      },
-];
-
+const icons = {
+  select: MousePointer2,
+  pan: Hand,
+  freehand: Pencil,
+  eraser: Eraser,
+  rectangle: Square,
+  ellipse: Circle,
+  diamond: Diamond,
+  line: Minus,
+  arrow: MoveUpRight,
+  text: Type,
+}
 export default function TopBar() {
-  const { currentTool, setCurrentTool, theme, toggleTheme } = useCanvasStore();
-  const bgColor = theme === 'dark' ? 'bg-[#232329] border-[#313131]' : 'bg-white border-gray-200';
-
+  const s = useBoard()
+  const lock = s.locked ? 'Unlock tool' : 'Keep drawing'
   return (
-    <div className={`flex items-center gap-1 p-1.5 rounded-xl border shadow-sm ${bgColor}`}>
-      {tools.map((tool) => {
-        const isActive = currentTool === tool.id;
-        return (
-          <div key={tool.id} className="relative group">
+    <>
+      <nav className="panel tools" aria-label="Drawing tools">
+        {Object.entries(tools).map(([key, id]) => {
+          const Icon = icons[id],
+            name = id.charAt(0).toUpperCase() + id.slice(1)
+          return (
             <button
-              onClick={() => setCurrentTool(tool.id)}
-              title={tool.label}
-              className={`p-2 rounded-lg transition-colors flex items-center justify-center ${
-                isActive ? 'bg-blue-500/20' : 'hover:bg-gray-500/10'
-              }`}
+              key={id}
+              title={name + ' (' + key.toUpperCase() + ')'}
+              aria-label={name}
+              aria-pressed={s.tool === id}
+              onClick={() => s.setTool(id)}
             >
-              <Icon src={tool.icon} alt={tool.label} active={isActive} />
+              <Icon />
+              <small>{key.toUpperCase()}</small>
             </button>
-            <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 px-2 py-1 bg-gray-900 text-white text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50 shadow-lg">
-              {tool.label}
-            </div>
-          </div>
-        );
-      })}
-
-      <div className="w-px h-6 bg-gray-500/20 mx-1" />
-
-      {/* Theme toggle with SVG icons instead of emoji */}
-      <div className="relative group">
+          )
+        })}
+        <i />
         <button
-          onClick={toggleTheme}
-          className="p-2 rounded-lg hover:bg-gray-500/10 transition-colors flex items-center justify-center"
-          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          title={lock + ' (Q)'}
+          aria-label={lock}
+          aria-pressed={s.locked}
+          onClick={() => useBoard.setState({ locked: !s.locked })}
         >
-          <img
-            src={theme === 'dark' ? '/icons/sun.svg' : '/icons/moon.svg'}
-            alt={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            width={18}
-            height={18}
-            draggable={false}
-            style={{ opacity: 0.65 }}
-          />
+          {s.locked ? <Lock /> : <LockOpen />}
         </button>
-        <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 px-2 py-1 bg-gray-900 text-white text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50 shadow-lg">
-          {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-        </div>
+      </nav>
+      <div className="actions panel">
+        <button title="Toggle theme" onClick={s.toggleTheme}>
+          {s.theme === 'dark' ? <Sun /> : <Moon />}
+        </button>
+        <button
+          className="primary"
+          title="Export PNG"
+          disabled={!s.elements.length}
+          onClick={() => exportToPNG(s.elements, paperColor(s))}
+        >
+          <Download />
+          <span>Export PNG</span>
+        </button>
       </div>
-    </div>
-  );
+    </>
+  )
 }

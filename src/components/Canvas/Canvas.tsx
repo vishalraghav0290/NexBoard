@@ -1,514 +1,479 @@
-import { useRef, useEffect } from 'react';
-import { useCanvasStore, useCameraCanavasState, type CanvasElement } from "../../store/canvasStore";
-import { getScreenToWorld } from '../../utils/math';
-import { getElementBounds, isPointInBounds } from '../../utils/hittest';
+import { useEffect, useRef } from 'react'
+import { useBoard, useCamera } from '../../store/canvasStore'
+import type { CanvasElement as Item, Point } from '../../types/canvas.types'
+import {
+  distance,
+  mid,
+  handles,
+  hit,
+  rect,
+  getElementBounds,
+  isBox,
+  isLine,
+  move,
+  family,
+  size,
+  type Bounds,
+} from '../../utils/hittest'
+import { getScreenToWorld } from '../../utils/math'
+import { shortcuts, wheel, panZoom } from './interaction'
+import { paint } from './paint'
 
+const board = useBoard.getState
+function world(p: Point) {
+  const c = useCamera.getState()
+  return getScreenToWorld(p.x, p.y, c, c.zoom)
+}
+type Drag = {
+  kind: 'draw' | 'marquee' | 'move' | 'resize' | 'connector' | 'erase' | 'pan'
+  start: Point
+  original: Item[]
+  ids: string[]
+  handle?: number
+  draft?: Item
+}
 export default function Canvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const isPanning = useRef(false);
-  const isSpacePressed = useRef(false);
-  const isDragging = useRef(false);
-  const lastPanPosition = useRef({ x: 0, y: 0 });
-  const lastMousePos = useRef({ x: 0, y: 0 });
-  const isResizing = useRef(false);
-  const activeTextarea = useRef<HTMLTextAreaElement | null>(null); // vanilla DOM text input
-
-  const elements = useCanvasStore((state) => state.elements);
-  const currentElement = useCanvasStore((state) => state.currentElement);
-  const selectedElementId = useCanvasStore((state) => state.selectedElementId);
-
-  const cameraOffset = useCameraCanavasState((state) => state.cameraOffset);
-  const cameraZoom = useCameraCanavasState((state) => state.cameraZoom);
-
-  // Creates a real textarea element on document.body (bypasses React render cycle)
-  const spawnTextInput = (screenX: number, screenY: number, worldX: number, worldY: number) => {
-    // Remove any existing text input first
-    if (activeTextarea.current) {
-      activeTextarea.current.remove();
-      activeTextarea.current = null;
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = ref.current!
+    let drag: Drag | undefined,
+      preview: Item[] | undefined,
+      box: Bounds | undefined,
+      editor: HTMLTextAreaElement | undefined
+    let editing: string | undefined,
+      space = false,
+      frame = 0
+    const pointers = new Map<number, Point>()
+    const refresh = () => {
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          paint(canvas, preview, box, editing)
+        })
     }
-
-    const { cameraZoom } = useCameraCanavasState.getState();
-    const { strokeColor } = useCanvasStore.getState();
-    const fontSize = Math.round(24 * cameraZoom);
-
-    const ta = document.createElement('textarea');
-    ta.rows = 1;
-
-    // Auto-resize as user types
-    const autoResize = () => {
-      ta.style.height = 'auto';
-      ta.style.height = `${ta.scrollHeight}px`;
-      ta.style.width = 'auto';
-      // Grow width based on longest line
-      const lines = ta.value.split('\n');
-      const longestLine = lines.reduce((a, b) => a.length > b.length ? a : b, '');
-      // Measure text width using a canvas context
-      const tmpCtx = document.createElement('canvas').getContext('2d');
-      if (tmpCtx) {
-        tmpCtx.font = `${fontSize}px sans-serif`;
-        const measuredWidth = tmpCtx.measureText(longestLine || ' ').width;
-        ta.style.width = `${Math.max(measuredWidth + 4, 4)}px`;
+    function cursor() {
+      const tool = board().tool
+      canvas.style.cursor =
+        drag?.kind === 'pan'
+          ? 'grabbing'
+          : space || tool === 'pan'
+            ? 'grab'
+            : tool === 'select'
+              ? 'default'
+              : tool === 'text'
+                ? 'text'
+                : 'crosshair'
+    }
+    function resize() {
+      const ratio = Math.min(3, devicePixelRatio || 1)
+      canvas.width = innerWidth * ratio
+      canvas.height = innerHeight * ratio
+      refresh()
+    }
+    function reset() {
+      drag = undefined
+      preview = undefined
+      box = undefined
+      refresh()
+      cursor()
+    }
+    function edit(at: Point, existing?: Item) {
+      if (editor || drag) return
+      const s = board(),
+        c = useCamera.getState()
+      const item: Item = existing ?? {
+        id: crypto.randomUUID(),
+        type: 'text',
+        ...at,
+        width: 0,
+        height: 0,
+        points: [],
+        ...s.style,
       }
-    };
-
-    Object.assign(ta.style, {
-      position: 'fixed',
-      left: `${screenX}px`,
-      top: `${screenY}px`,
-      width: '4px',          // Start tiny, expands as you type
-      height: `${fontSize * 1.4}px`,
-      fontSize: `${fontSize}px`,
-      fontFamily: 'sans-serif',
-      lineHeight: '1.4',
-      color: strokeColor,
-      background: 'transparent',
-      border: 'none',
-      outline: 'none',
-      padding: '0',
-      margin: '0',
-      resize: 'none',
-      overflow: 'hidden',
-      whiteSpace: 'pre',
-      zIndex: '99999',
-      caretColor: strokeColor,
-      wordBreak: 'keep-all',
-    });
-
-    ta.addEventListener('input', autoResize);
-
-    ta.addEventListener('blur', () => {
-      const val = ta.value.trim();
-      if (val) {
-        useCanvasStore.getState().addElement({
-          id: Date.now().toString(),
-          type: 'text',
-          x: worldX,
-          y: worldY,
+      const label = isBox(item)
+      if (!label && item.type !== 'text') return
+      const p = label ? { x: item.x + item.width / 2, y: item.y + item.height / 2 } : item
+      const ta = document.createElement('textarea')
+      editor = ta
+      editing = item.id
+      ta.value = item.text ?? ''
+      ta.rows = 1
+      ta.setAttribute('aria-label', label ? 'Shape label' : 'Canvas text')
+      ta.placeholder = label ? 'Label' : 'Type here'
+      const font = Math.max(14, Math.min(54, size(item) * c.zoom))
+      Object.assign(ta.style, {
+        fontSize: font + 'px',
+        fontFamily: family(item),
+        lineHeight: '1.25',
+        textAlign: label ? 'center' : (item.textAlign ?? 'left'),
+      })
+      const layout = () => {
+        const width = Math.min(
+          innerWidth - 24,
+          ta.value
+            .split('\n')
+            .reduce((width, line) => Math.max(width, line.length * font * 0.75 + 36), 164),
+        )
+        ta.style.width = width + 'px'
+        ta.style.height = 'auto'
+        ta.style.height = Math.min(ta.scrollHeight + 4, innerHeight * 0.55) + 'px'
+        ta.style.left =
+          Math.max(
+            12,
+            Math.min(innerWidth - width - 12, c.x + p.x * c.zoom - (label ? width / 2 : 9)),
+          ) + 'px'
+        ta.style.top =
+          Math.max(
+            12,
+            Math.min(
+              innerHeight - ta.offsetHeight - 12,
+              c.y + p.y * c.zoom - (label ? ta.offsetHeight / 2 : 7),
+            ),
+          ) + 'px'
+      }
+      const close = (save: boolean) => {
+        if (editor !== ta) return
+        editor = undefined
+        editing = undefined
+        ta.remove()
+        refresh()
+        const text = ta.value.trim()
+        if (!save || text === (item.text ?? '')) return
+        const updated = {
+          ...item,
+          text,
+          textAlign: label && !item.text ? ('center' as const) : item.textAlign,
+        }
+        const items = board().elements
+        const drop = !text && !label
+        const next = drop
+          ? items.filter((e) => e.id !== item.id)
+          : existing
+            ? items.map((e) => (e.id === item.id ? updated : e))
+            : [...items, updated]
+        if (!s.locked || existing) s.setTool('select')
+        s.commit(next, drop || board().tool !== 'select' ? [] : [item.id])
+      }
+      ta.oninput = layout
+      ta.onblur = () => close(true)
+      ta.onkeydown = (e) => {
+        if (e.isComposing) return
+        e.stopPropagation()
+        if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey)) {
+          e.preventDefault()
+          close(e.key === 'Enter')
+        }
+      }
+      document.body.append(ta)
+      layout()
+      ta.focus()
+      ta.select()
+      refresh()
+    }
+    const find = (p: Point) =>
+      board().elements.findLast((e) => hit(e, p, 6 / useCamera.getState().zoom))
+    function double(e: MouseEvent) {
+      if (editor || space || board().tool !== 'select') return
+      const p = world(e),
+        item = find(p)
+      if (item && isLine(item)) {
+        if (item.bend)
+          board().commit(
+            board().elements.map((el) => (el === item ? { ...el, bend: undefined } : el)),
+          )
+        return
+      }
+      edit(p, item)
+    }
+    function erase(p: Point) {
+      const s = board(),
+        radius = (s.eraserSize * 4) / useCamera.getState().zoom
+      preview = (preview ?? s.elements).filter((e) => !hit(e, p, radius))
+    }
+    function down(e: PointerEvent) {
+      if (e.button > 1) return
+      editor?.blur()
+      canvas.focus({ preventScroll: true })
+      canvas.setPointerCapture(e.pointerId)
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (pointers.size > 1) {
+        reset()
+        return
+      }
+      const s = board(),
+        tool = s.tool,
+        p = world(e),
+        unit = 1 / useCamera.getState().zoom
+      const base = { start: p, original: s.elements, ids: s.selected }
+      if (e.button === 1 || space || tool === 'pan') {
+        drag = { ...base, kind: 'pan' }
+        cursor()
+        return
+      }
+      if (tool === 'text') {
+        const target = find(p)
+        edit(p, target && (isBox(target) || target.type === 'text') ? target : undefined)
+        return
+      }
+      if (tool === 'eraser') {
+        drag = { ...base, kind: 'erase' }
+        erase(p)
+        refresh()
+        return
+      }
+      if (tool !== 'select') {
+        const draft: Item = {
+          ...s.style,
+          id: crypto.randomUUID(),
+          type: tool,
+          ...p,
           width: 0,
           height: 0,
-          points: [],
-          strokeColor: useCanvasStore.getState().strokeColor,
-          strokeWidth: 3,
-          text: val,
-          fontSize: '24',
-        });
-      }
-      ta.remove();
-      activeTextarea.current = null;
-    });
-
-    ta.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        ta.remove();
-        activeTextarea.current = null;
-        e.preventDefault();
-      }
-      // Stop canvas shortcuts (delete, space) from firing while typing
-      e.stopPropagation();
-      // Allow auto-resize on next tick after keydown
-      setTimeout(autoResize, 0);
-    });
-
-    ta.addEventListener('pointerdown', (e) => e.stopPropagation());
-    ta.addEventListener('mousedown', (e) => e.stopPropagation());
-
-    document.body.appendChild(ta);
-    activeTextarea.current = ta;
-    setTimeout(() => ta.focus(), 0);
-  };
-
-  const drawShape = (ctx: CanvasRenderingContext2D, element: CanvasElement) => {
-    ctx.beginPath();
-    ctx.strokeStyle = element.strokeColor || '#000000';
-    ctx.lineWidth = element.strokeWidth || 3;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    if (element.type === 'freehand' || element.type === 'line') {
-      if (!element.points.length) return;
-      ctx.moveTo(element.points[0].x, element.points[0].y);
-      for (let i = 1; i < element.points.length; i++) {
-        ctx.lineTo(element.points[i].x, element.points[i].y);
-      }
-    } else if (element.type === 'rectangle') {
-      ctx.rect(element.x, element.y, element.width, element.height);
-    } else if (element.type === 'ellipse') {
-      const rx = Math.abs(element.width / 2);
-      const ry = Math.abs(element.height / 2);
-      const cx = element.x + element.width / 2;
-      const cy = element.y + element.height / 2;
-      ctx.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
-    }
-    else if (element.type === 'text') {
-      ctx.font = `${element.fontSize || 24}px sans-serif`;
-      ctx.fillStyle = element.strokeColor || '#000000';
-      ctx.textBaseline = 'top';
-      const lines = (element.text || '').split('\n');
-      const lineHeight = Number(element.fontSize || 24) * 1.2;
-      lines.forEach((line, index) => {
-        ctx.fillText(line, element.x, element.y + index * lineHeight);
-      });
-      return;
-    }
-    ctx.stroke();
-  };
-
-  const redrawCanvas = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const { elements, currentElement } = useCanvasStore.getState();
-    const { cameraOffset, cameraZoom } = useCameraCanavasState.getState();
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.save();
-    ctx.translate(cameraOffset.x, cameraOffset.y);
-    ctx.scale(cameraZoom, cameraZoom);
-
-    elements.forEach((el) => drawShape(ctx, el));
-    if (currentElement) drawShape(ctx, currentElement);
-
-    // Draw Selection Bounding Box
-    const { selectedElementId } = useCanvasStore.getState();
-    if (selectedElementId) {
-      const selectedEl = elements.find(e => e.id === selectedElementId);
-      if (selectedEl) {
-        const bounds = getElementBounds(selectedEl);
-        ctx.save();
-        ctx.strokeStyle = '#3b82f6'; // Tailwind blue-500
-        ctx.lineWidth = 1.5 / cameraZoom; // Keep stroke thin even when zoomed in
-        ctx.setLineDash([5 / cameraZoom, 5 / cameraZoom]);
-
-        // Draw the box with a 4px padding around the shape
-        ctx.strokeRect(
-          bounds.minX - 4,
-          bounds.minY - 4,
-          bounds.maxX - bounds.minX + 8,
-          bounds.maxY - bounds.minY + 8
-        );
-
-        // Draw the resize handle (bottom-right corner)
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#3b82f6';
-        ctx.lineWidth = 1.5 / cameraZoom;
-        ctx.setLineDash([]);
-        const handleSize = 8 / cameraZoom;
-        const halfSize = handleSize / 2;
-        ctx.fillRect(bounds.maxX - halfSize, bounds.maxY - halfSize, handleSize, handleSize);
-        ctx.strokeRect(bounds.maxX - halfSize, bounds.maxY - halfSize, handleSize, handleSize);
-
-        ctx.restore();
-      }
-    }
-
-    ctx.restore();
-  };
-
-  useEffect(() => {
-    redrawCanvas();
-  }, [elements, currentElement, cameraOffset, cameraZoom, selectedElementId]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const handleWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const { cameraZoom, cameraOffset, setCameraZoom, setCameraOffset } = useCameraCanavasState.getState();
-
-      const zoomFactor = Math.exp(-e.deltaY * 0.001);
-      const newZoom = Math.min(Math.max(cameraZoom * zoomFactor, 0.1), 30);
-
-      const newOffsetX = e.offsetX - ((e.offsetX - cameraOffset.x) / cameraZoom) * newZoom;
-      const newOffsetY = e.offsetY - ((e.offsetY - cameraOffset.y) / cameraZoom) * newZoom;
-
-      setCameraZoom(newZoom);
-      setCameraOffset(newOffsetX, newOffsetY);
-    };
-
-    canvas.addEventListener('wheel', handleWheel, { passive: false });
-    return () => canvas.removeEventListener('wheel', handleWheel);
-  }, []);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept keypresses while the text input textarea is focused
-      if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') return;
-
-      if (e.code === 'Space' && !isSpacePressed.current) {
-        isSpacePressed.current = true;
-        if (canvasRef.current) canvasRef.current.style.cursor = 'grab';
-      }
-      if (e.key === 'Backspace' || e.key === 'Delete') {
-        const { selectedElementId, deleteElement } = useCanvasStore.getState();
-        if (selectedElementId) {
-          deleteElement(selectedElementId);
+          points: [p],
         }
+        drag = { ...base, kind: 'draw', draft }
+        return
       }
-    };
-
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') return;
-      if (e.code === 'Space') {
-        isSpacePressed.current = false;
-        if (canvasRef.current) canvasRef.current.style.cursor = 'default';
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-    };
-  }, []);
-
-  useEffect(() => {
-    const resizeCanvas = () => {
-      if (canvasRef.current) {
-        canvasRef.current.width = window.innerWidth;
-        canvasRef.current.height = window.innerHeight;
-        redrawCanvas();
-      }
-    };
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-    return () => window.removeEventListener('resize', resizeCanvas);
-  }, []);
-
-  const startDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const { currentTool, strokeColor, strokeWidth } = useCanvasStore.getState();
-
-    if (e.button === 1 || isSpacePressed.current || currentTool === 'pan') {
-      isPanning.current = true;
-      lastPanPosition.current = { x: e.clientX, y: e.clientY };
-      e.currentTarget.setPointerCapture(e.pointerId);
-      if (canvasRef.current) canvasRef.current.style.cursor = 'grabbing';
-      return;
-    }
-
-
-    const { cameraOffset, cameraZoom } = useCameraCanavasState.getState();
-    const worldCoords = getScreenToWorld(e.nativeEvent.offsetX, e.nativeEvent.offsetY, cameraOffset, cameraZoom);
-
-    if (currentTool === 'select') {
-      const { elements, setSelectedElementId } = useCanvasStore.getState();
-
-      // NEW: Check if clicking the active resize handle
-      if (selectedElementId) {
-        console.log(selectedElementId, '================')
-        const selectedEl = elements.find(e => e.id === selectedElementId);
-        if (selectedEl) {
-          const bounds = getElementBounds(selectedEl);
-          // Scale hit tolerance so it's always easy to click, regardless of zoom
-          const hitTolerance = 10 / cameraZoom;
-          if (
-            Math.abs(worldCoords.x - bounds.maxX) <= hitTolerance &&
-            Math.abs(worldCoords.y - bounds.maxY) <= hitTolerance
-          ) {
-            isResizing.current = true;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            return;
+      const single =
+        s.selected.length === 1 ? s.elements.find((el) => el.id === s.selected[0]) : undefined
+      const additive = e.shiftKey || e.ctrlKey || e.metaKey
+      if (single && !additive) {
+        if (isLine(single)) {
+          const handle = handles(single).findIndex((h) => distance(h, p) < 10 * unit)
+          if (handle >= 0) {
+            drag = { ...base, kind: 'connector', handle }
+            return
           }
         }
-      }
-
-      // Loop backwards to select the shape that is visually on top
-      let foundId = null;
-      for (let i = elements.length - 1; i >= 0; i--) {
-        const bounds = getElementBounds(elements[i]);
-        if (isPointInBounds(worldCoords.x, worldCoords.y, bounds)) {
-          foundId = elements[i].id;
-          break;
+        const b = getElementBounds(single)
+        if (isBox(single) && distance(p, { x: b.maxX, y: b.maxY }) < 10 * unit) {
+          drag = { ...base, kind: 'resize' }
+          return
         }
       }
-      setSelectedElementId(foundId);
-      // If we clicked a shape, start dragging
-      if (foundId) {
-        isDragging.current = true;
-        lastMousePos.current = { x: worldCoords.x, y: worldCoords.y };
-        e.currentTarget.setPointerCapture(e.pointerId);
+      const item = find(p)
+      if (!item) {
+        const ids = additive ? s.selected : []
+        s.select(ids)
+        drag = { ...base, kind: 'marquee', ids }
+        return
       }
-      return; // Stop here so we don't start drawing a new shape
+      const selected = s.selected.includes(item.id)
+      const ids = additive
+        ? selected
+          ? s.selected.filter((id) => id !== item.id)
+          : [...s.selected, item.id]
+        : selected
+          ? s.selected
+          : [item.id]
+      s.select(ids)
+      if (ids.includes(item.id)) drag = { ...base, kind: 'move', ids }
     }
-
-    if (currentTool === 'eraser') {
-      const { elements, deleteElement } = useCanvasStore.getState();
-      const { cameraOffset: co, cameraZoom: cz } = useCameraCanavasState.getState();
-      const wc = getScreenToWorld(e.nativeEvent.offsetX, e.nativeEvent.offsetY, co, cz);
-      const eraseRadius = (useCanvasStore.getState().strokeWidth * 4) / cz;
-      elements.forEach(el => {
-        const b = getElementBounds(el);
-        if (wc.x >= b.minX - eraseRadius && wc.x <= b.maxX + eraseRadius &&
-            wc.y >= b.minY - eraseRadius && wc.y <= b.maxY + eraseRadius) {
-          deleteElement(el.id);
-        }
-      });
-      e.currentTarget.setPointerCapture(e.pointerId);
-      return;
-    }
-
-    if (currentTool === 'text') {
-      spawnTextInput(e.clientX, e.clientY, worldCoords.x, worldCoords.y);
-      return;
-    }
-
-    const newElement: CanvasElement = {
-      id: Date.now().toString(),
-      type: currentTool as 'freehand' | 'rectangle' | 'ellipse' | 'line' | 'text',
-      x: worldCoords.x,
-      y: worldCoords.y,
-      width: 0,
-      height: 0,
-      points: [worldCoords],
-      strokeColor: strokeColor,
-      strokeWidth: strokeWidth
-    };
-
-    useCanvasStore.getState().setCurrentElement(newElement);
-  };
-
-  const draw = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (isPanning.current) {
-      const deltaX = e.clientX - lastPanPosition.current.x;
-      const deltaY = e.clientY - lastPanPosition.current.y;
-      const { cameraOffset, setCameraOffset } = useCameraCanavasState.getState();
-
-      setCameraOffset(cameraOffset.x + deltaX, cameraOffset.y + deltaY);
-      lastPanPosition.current = { x: e.clientX, y: e.clientY };
-      return;
-    }
-
-    const { currentTool, selectedElementId, elements, updateElement } = useCanvasStore.getState();
-
-    // ERASER: delete elements under cursor while dragging
-    if (currentTool === 'eraser') {
-      const { cameraOffset: co, cameraZoom: cz } = useCameraCanavasState.getState();
-      const wc = getScreenToWorld(e.nativeEvent.offsetX, e.nativeEvent.offsetY, co, cz);
-      const eraseRadius = (useCanvasStore.getState().strokeWidth * 4) / cz;
-      const { elements: els, deleteElement } = useCanvasStore.getState();
-      els.forEach(el => {
-        const b = getElementBounds(el);
-        if (wc.x >= b.minX - eraseRadius && wc.x <= b.maxX + eraseRadius &&
-            wc.y >= b.minY - eraseRadius && wc.y <= b.maxY + eraseRadius) {
-          deleteElement(el.id);
-        }
-      });
-      return;
-    }
-
-    // NEW: RESIZE SHAPE LOGIC
-    if (currentTool === 'select' && isResizing.current && selectedElementId) {
-      const selectedEl = elements.find(e => e.id === selectedElementId);
-      if (!selectedEl) return;
-
-      const { cameraOffset, cameraZoom } = useCameraCanavasState.getState();
-      const worldCoords = getScreenToWorld(e.nativeEvent.offsetX, e.nativeEvent.offsetY, cameraOffset, cameraZoom);
-
-      const updatedEl = { ...selectedEl };
-
-      if (updatedEl.type !== 'freehand' && updatedEl.type !== 'line') {
-        updatedEl.width = worldCoords.x - updatedEl.x;
-        updatedEl.height = worldCoords.y - updatedEl.y;
+    function motion(e: PointerEvent) {
+      const prev = pointers.get(e.pointerId)
+      if (!prev) return
+      const now = { x: e.clientX, y: e.clientY }
+      pointers.set(e.pointerId, now)
+      if (pointers.size === 2) {
+        const other = [...pointers].find(([id]) => id !== e.pointerId)![1]
+        panZoom(
+          mid(prev, other),
+          mid(now, other),
+          distance(now, other) / Math.max(1, distance(prev, other)),
+        )
+        return
       }
-
-      updateElement(selectedElementId, updatedEl);
-      return;
-    }
-
-    // DRAG SELECTED SHAPE LOGIC
-    if (currentTool === 'select' && isDragging.current && selectedElementId) {
-      const selectedEl = elements.find(e => e.id === selectedElementId);
-      if (!selectedEl) return;
-
-      const { cameraOffset, cameraZoom } = useCameraCanavasState.getState();
-      const worldCoords = getScreenToWorld(e.nativeEvent.offsetX, e.nativeEvent.offsetY, cameraOffset, cameraZoom);
-
-      const deltaX = worldCoords.x - lastMousePos.current.x;
-      const deltaY = worldCoords.y - lastMousePos.current.y;
-
-      const updatedEl = { ...selectedEl };
-
-      if (updatedEl.type === 'freehand' || updatedEl.type === 'line') {
-        updatedEl.points = updatedEl.points.map(p => ({ x: p.x + deltaX, y: p.y + deltaY }));
+      const d = drag
+      if (!d) return
+      if (d.kind === 'pan') {
+        panZoom(prev, now, 1)
+        return
+      }
+      const p = world(now),
+        a = d.start,
+        dx = p.x - a.x,
+        dy = p.y - a.y
+      if (d.kind === 'erase') erase(p)
+      else if (d.kind === 'marquee') box = rect(a, p)
+      else if (d.kind === 'draw' && d.draft) {
+        const item = d.draft
+        if (item.type === 'freehand') item.points.push(p)
+        else if (isLine(item)) {
+          const angle = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI) / 4
+          item.points = [
+            a,
+            e.shiftKey
+              ? {
+                  x: a.x + distance(a, p) * Math.cos(angle),
+                  y: a.y + distance(a, p) * Math.sin(angle),
+                }
+              : p,
+          ]
+        } else {
+          const length = Math.max(Math.abs(dx), Math.abs(dy))
+          item.width = e.shiftKey ? (Math.sign(dx) || 1) * length : dx
+          item.height = e.shiftKey ? (Math.sign(dy) || 1) * length : dy
+        }
+        preview = [...d.original, item]
       } else {
-        updatedEl.x += deltaX;
-        updatedEl.y += deltaY;
+        const ids = new Set(d.ids)
+        preview = d.original.map((el) => {
+          if (!ids.has(el.id)) return el
+          if (d.kind === 'move') return move(el, dx, dy)
+          if (d.kind === 'resize') {
+            const b = getElementBounds(el)
+            return {
+              ...el,
+              x: b.minX,
+              y: b.minY,
+              width: Math.max(4, p.x - b.minX),
+              height: Math.max(4, p.y - b.minY),
+            }
+          }
+          const [from, , to] = handles(el)
+          if (d.handle === 1) return { ...el, bend: p }
+          return { ...el, points: d.handle === 0 ? [p, to] : [from, p] }
+        })
       }
-
-      updateElement(selectedElementId, updatedEl);
-      lastMousePos.current = { x: worldCoords.x, y: worldCoords.y }; // Reset for next frame
-      return;
+      refresh()
     }
-
-    const currentEl = useCanvasStore.getState().currentElement;
-    if (!currentEl) return;
-
-    const { cameraOffset, cameraZoom } = useCameraCanavasState.getState();
-    const worldCoords = getScreenToWorld(e.nativeEvent.offsetX, e.nativeEvent.offsetY, cameraOffset, cameraZoom);
-
-    const updatedElement = { ...currentEl };
-
-    if (updatedElement.type === 'freehand') {
-      updatedElement.points = [...updatedElement.points, worldCoords];
-    } else {
-      updatedElement.width = worldCoords.x - updatedElement.x;
-      updatedElement.height = worldCoords.y - updatedElement.y;
-
-      if (updatedElement.type === 'line') {
-        updatedElement.points = [updatedElement.points[0], worldCoords];
+    function up(e: PointerEvent) {
+      if (!pointers.has(e.pointerId)) return
+      const d = drag
+      if (d && d.kind !== 'pan' && d.kind !== 'erase' && distance(d.start, world(e)) > 0) motion(e)
+      pointers.delete(e.pointerId)
+      if (!d) return
+      const s = board()
+      if (d.kind === 'marquee' && box) {
+        const b = box
+        const matches = s.elements.filter((item) => {
+          const r = getElementBounds(item)
+          return r.minX >= b.minX && r.maxX <= b.maxX && r.minY >= b.minY && r.maxY <= b.maxY
+        })
+        s.select([...new Set([...d.ids, ...matches.map((e) => e.id)])])
+      } else if (d.kind === 'draw' && d.draft) {
+        const item = d.draft
+        if (
+          item.type === 'freehand'
+            ? item.points.length > 1
+            : distance(d.start, world(e)) * useCamera.getState().zoom >= 3
+        ) {
+          const auto = !s.locked && item.type !== 'freehand'
+          if (auto) s.setTool('select')
+          s.commit([...s.elements, item], auto ? [item.id] : [])
+        }
+      } else if (
+        preview &&
+        d.original === s.elements &&
+        (d.kind === 'erase' || distance(d.start, world(e)) > 0.01)
+      ) {
+        s.commit(preview)
+      }
+      reset()
+    }
+    function cancel() {
+      pointers.clear()
+      space = false
+      reset()
+    }
+    function key(e: KeyboardEvent) {
+      if (editor || document.querySelector('dialog[open]') || e.target instanceof HTMLInputElement)
+        return
+      if (e.key === 'Escape' && drag) {
+        cancel()
+        return
+      }
+      if (drag) return
+      if (
+        e.code === 'Space' &&
+        !(e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible'))
+      ) {
+        e.preventDefault()
+        space = true
+        cursor()
+        return
+      }
+      shortcuts(e, () => {
+        const s = board(),
+          item = s.elements.find((el) => el.id === s.selected[0])
+        if (s.selected.length === 1 && item) edit(item, item)
+      })
+    }
+    function release(e: KeyboardEvent) {
+      if (e.code === 'Space') {
+        space = false
+        cursor()
       }
     }
-
-    useCanvasStore.getState().setCurrentElement(updatedElement);
-  };
-
-  const stopDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (isPanning.current) {
-      isPanning.current = false;
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch { }
-      if (canvasRef.current) {
-        canvasRef.current.style.cursor = isSpacePressed.current ? 'grab' : 'default';
+    // WebKit emits gesture events for trackpad pinch. Chromium sends Ctrl+wheel.
+    let lastScale = 1
+    function gesture(event: Event) {
+      if (editor || drag || pointers.size >= 2) return
+      event.preventDefault()
+      const e = event as MouseEvent & { scale: number }
+      if (event.type === 'gesturestart') lastScale = 1
+      if (event.type === 'gesturechange' && e.scale > 0) {
+        const at = { x: e.clientX ?? innerWidth / 2, y: e.clientY ?? innerHeight / 2 }
+        panZoom(at, at, e.scale / lastScale)
+        lastScale = e.scale
       }
-      return;
     }
-    // ADD THIS BLOCK: Release resize lock
-    if (isResizing.current) {
-      isResizing.current = false;
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch { }
-      return;
+    function scroll(e: WheelEvent) {
+      e.preventDefault()
+      if (!drag && !editor) wheel(e)
     }
-    if (isDragging.current) {
-      isDragging.current = false;
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch { }
-      return;
+    const unboard = useBoard.subscribe(() => {
+        refresh()
+        cursor()
+      }),
+      uncamera = useCamera.subscribe(refresh)
+    const gestures = ['gesturestart', 'gesturechange', 'gestureend']
+    gestures.forEach((name) => canvas.addEventListener(name, gesture, { passive: false }))
+    canvas.addEventListener('pointerdown', down)
+    canvas.addEventListener('pointermove', motion)
+    canvas.addEventListener('pointerup', up)
+    canvas.addEventListener('pointercancel', cancel)
+    canvas.addEventListener('dblclick', double)
+    canvas.addEventListener('wheel', scroll, { passive: false })
+    window.addEventListener('keydown', key)
+    window.addEventListener('keyup', release)
+    window.addEventListener('blur', cancel)
+    window.addEventListener('resize', resize)
+    resize()
+    cursor()
+    return () => {
+      unboard()
+      uncamera()
+      cancelAnimationFrame(frame)
+      if (editor) {
+        editor.onblur = null
+        editor.remove()
+      }
+      gestures.forEach((name) => canvas.removeEventListener(name, gesture))
+      canvas.removeEventListener('pointerdown', down)
+      canvas.removeEventListener('pointermove', motion)
+      canvas.removeEventListener('pointerup', up)
+      canvas.removeEventListener('pointercancel', cancel)
+      canvas.removeEventListener('dblclick', double)
+      canvas.removeEventListener('wheel', scroll)
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('keyup', release)
+      window.removeEventListener('blur', cancel)
+      window.removeEventListener('resize', resize)
     }
-
-    const currentEl = useCanvasStore.getState().currentElement;
-    if (currentEl) {
-      useCanvasStore.getState().addElement(currentEl);
-    }
-  };
-
+  }, [])
   return (
-    <>
-      <canvas
-        ref={canvasRef}
-        onPointerDown={startDrawing}
-        onPointerMove={draw}
-        onPointerUp={stopDrawing}
-        onPointerOut={stopDrawing}
-        style={{ display: 'block', touchAction: 'none' }}
-      />
-    </>
-  );
+    <canvas
+      ref={ref}
+      tabIndex={0}
+      aria-label="NexBoard drawing canvas"
+      style={{
+        width: '100%',
+        height: '100%',
+        touchAction: 'none',
+        display: 'block',
+        outline: 'none',
+      }}
+    />
+  )
 }

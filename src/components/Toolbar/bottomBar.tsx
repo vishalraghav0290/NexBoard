@@ -1,43 +1,107 @@
-import { useCanvasStore, useCameraCanavasState } from "../../store/canvasStore";
+import { useState, useRef } from 'react'
+import { Minus, Plus, Undo2, Redo2, Maximize, Trash2, Keyboard, X } from 'lucide-react'
+import { fit, useBoard, useCamera, zoomAt } from '../../store/canvasStore'
 
-const Icon = ({ src, alt }: { src: string; alt: string }) => (
-  <img src={src} alt={alt} width={16} height={16} draggable={false} style={{ opacity: 0.7 }} />
-);
-
+const hints = [
+  ['Select · Hand · Pencil · Eraser', 'V · H · P · E'],
+  ['Rectangle · Ellipse · Diamond', 'R · O · D'],
+  ['Line · Arrow · Text', 'L · A · T'],
+  ['Repeat drawing tool', 'Q'],
+  ['Add to selection', 'Shift + click'],
+  ['Select same type', 'Shift + S'],
+  ['Select all · Duplicate', '⌘/Ctrl A · D'],
+  ['Move 1 or 10 pixels', 'Arrows · Shift + arrows'],
+  ['Square, circle or 45° line', 'Shift + drag'],
+  ['Text or shape label', 'Double-click · Enter'],
+  ['New line · Cancel', 'Shift + Enter · Esc'],
+  ['Bend line or arrow', 'Drag middle dot'],
+  ['Pan', 'Two-finger scroll · Space + drag'],
+  ['Zoom', 'Pinch · Ctrl/⌘ + scroll'],
+  ['Fit board · Fit selection', 'Shift + 1 · Shift + 2'],
+  ['Reset zoom', '0'],
+  ['Undo · Redo', '⌘/Ctrl Z · Shift Z'],
+]
 export default function BottomControls() {
-  const { cameraZoom, setCameraZoom } = useCameraCanavasState();
-  const { undo, theme } = useCanvasStore();
-  const bgColor = theme === 'dark' ? 'bg-[#232329] border-[#313131]' : 'bg-white border-gray-200';
-
-  const handleZoom = (direction: 'in' | 'out') => {
-    const newZoom = direction === 'in' ? cameraZoom * 1.2 : cameraZoom / 1.2;
-    setCameraZoom(Math.min(Math.max(newZoom, 0.1), 30));
-  };
-
+  const s = useBoard(),
+    zoom = useCamera((c) => c.zoom)
+  const help = useRef<HTMLDialogElement>(null)
+  const [cleared, setCleared] = useState(false)
   return (
-    <div className="flex items-center gap-2">
-      {/* Zoom Controls */}
-      <div className={`flex items-center rounded-xl border shadow-sm p-1 ${bgColor}`}>
-        <button onClick={() => handleZoom('out')} className="p-1.5 rounded-lg hover:bg-gray-500/10" title="Zoom Out">
-          <Icon src="/icons/zoom-out.svg" alt="Zoom Out" />
+    <>
+      <footer>
+        <div className="panel">
+          <button title="Zoom out" onClick={() => zoomAt(1 / 1.2)}>
+            <Minus />
+          </button>
+          <button title="Reset zoom" onClick={() => zoomAt(1 / zoom)}>
+            {Math.round(zoom * 100)}%
+          </button>
+          <button title="Zoom in" onClick={() => zoomAt(1.2)}>
+            <Plus />
+          </button>
+          <button title="Fit board" onClick={() => fit()}>
+            <Maximize />
+          </button>
+        </div>
+        <div className="panel">
+          <button title="Undo" disabled={!s.past.length} onClick={s.undo}>
+            <Undo2 />
+          </button>
+          <button title="Redo" disabled={!s.future.length} onClick={s.redo}>
+            <Redo2 />
+          </button>
+        </div>
+      </footer>
+      <div className="panel utilities">
+        <button
+          title="Clear canvas"
+          className="danger"
+          disabled={!s.elements.length}
+          onClick={() => {
+            s.clear()
+            setCleared(true)
+          }}
+        >
+          <Trash2 />
         </button>
-        <span className="text-xs font-medium w-12 text-center">
-          {Math.round(cameraZoom * 100)}%
-        </span>
-        <button onClick={() => handleZoom('in')} className="p-1.5 rounded-lg hover:bg-gray-500/10" title="Zoom In">
-          <Icon src="/icons/zoom-in.svg" alt="Zoom In" />
+        <button title="Keyboard shortcuts (?)" onClick={() => help.current?.showModal()}>
+          <Keyboard />
         </button>
       </div>
-
-      {/* Undo / Redo */}
-      <div className={`flex items-center gap-1 rounded-xl border shadow-sm p-1 ${bgColor}`}>
-        <button onClick={undo} className="p-1.5 rounded-lg hover:bg-gray-500/10" title="Undo">
-          <Icon src="/icons/undo.svg" alt="Undo" />
-        </button>
-        <button className="p-1.5 rounded-lg hover:bg-gray-500/10 opacity-40 cursor-not-allowed" title="Redo (Coming Soon)">
-          <Icon src="/icons/redo.svg" alt="Redo" />
-        </button>
-      </div>
-    </div>
-  );
+      {!s.saved ? (
+        <div className="notice" role="alert">
+          Browser storage full or unavailable. Export before leaving.
+        </div>
+      ) : cleared && !s.elements.length && s.past.length > 0 ? (
+        <div className="notice" role="status">
+          Canvas cleared{' '}
+          <button
+            onClick={() => {
+              s.undo()
+              setCleared(false)
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      ) : null}
+      <dialog id="shortcuts" ref={help} aria-label="Keyboard shortcuts" className="panel">
+        <header>
+          Keyboard shortcuts
+          <button title="Close" onClick={() => help.current?.close()}>
+            <X />
+          </button>
+        </header>
+        {hints.map(([action, keys]) => (
+          <div key={action}>
+            {action}
+            <kbd>{keys}</kbd>
+          </div>
+        ))}
+        <a href="/guide.html" target="_blank" rel="noreferrer">
+          Read the drawing guide ↗
+        </a>
+      </dialog>
+    </>
+  )
 }

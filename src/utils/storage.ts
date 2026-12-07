@@ -38,8 +38,10 @@ const LS_THEME_KEY    = 'tdc_theme';
 export function saveElements(elements: StoredElements) {
   try {
     localStorage.setItem(LS_ELEMENTS_KEY, JSON.stringify(elements));
+    return true
   } catch (e) {
     console.warn('[storage] localStorage write failed (quota?)', e);
+    return false
   }
 }
 
@@ -86,7 +88,9 @@ export function saveCamera(state: CameraState) {
 export function loadCamera(): CameraState {
   try {
     const raw = sessionStorage.getItem(SS_CAMERA_KEY);
-    return raw ? (JSON.parse(raw) as CameraState) : { x: 0, y: 0, zoom: 1 };
+    const c = raw && JSON.parse(raw);
+    return c && Number.isFinite(c.x) && Number.isFinite(c.y) && Number.isFinite(c.zoom)
+      && c.zoom >= 0.1 && c.zoom <= 30 ? {x:c.x,y:c.y,zoom:c.zoom} : { x: 0, y: 0, zoom: 1 };
   } catch {
     return { x: 0, y: 0, zoom: 1 };
   }
@@ -100,7 +104,7 @@ export function saveCurrentTool(tool: string) {
 
 export function loadCurrentTool(): string {
   try {
-    return sessionStorage.getItem(SS_TOOL_KEY) ?? 'freehand';
+    return sessionStorage.getItem(SS_TOOL_KEY) ?? 'select';
   } catch {
     return 'freehand';
   }

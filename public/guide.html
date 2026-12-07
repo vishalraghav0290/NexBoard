@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How to draw a flowchart with curved arrows | NexBoard</title>
+    <meta
+      name="description"
+      content="Draw a review and approval flowchart in NexBoard. Label shapes, bend arrows, select several objects, use trackpad gestures and export your diagram as a PNG."
+    />
+    <link rel="canonical" href="https://nexboard.vishalraghav.dev/guide.html" />
+    <link rel="icon" href="/n.png" />
+    <meta property="og:title" content="Your first flowchart in NexBoard" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://nexboard.vishalraghav.dev/guide.html" />
+    <meta property="og:image" content="https://nexboard.vishalraghav.dev/flowchart.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: 0 24px 72px;
+        max-width: 940px;
+        background: #fafbfe;
+        color: #25314a;
+        font:
+          17px/1.65 system-ui,
+          sans-serif;
+      }
+      nav {
+        padding: 22px 0;
+        border-bottom: 1px solid #dae1ee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      a {
+        color: #4f46cb;
+        text-underline-offset: 4px;
+      }
+      nav a {
+        text-decoration: none;
+        font-weight: 700;
+      }
+      .cta {
+        display: inline-block;
+        background: #5145cf;
+        color: white;
+        padding: 10px 17px;
+        border-radius: 10px;
+        text-decoration: none;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      h1 {
+        max-width: 690px;
+        font-size: clamp(36px, 6vw, 56px);
+        line-height: 1.09;
+        letter-spacing: -0.045em;
+        margin: 48px 0 18px;
+      }
+      h2 {
+        font-size: 25px;
+        line-height: 1.25;
+        margin: 32px 0 12px;
+        letter-spacing: -0.025em;
+      }
+      p,
+      ol {
+        max-width: 720px;
+        margin-top: 8px;
+      }
+      li {
+        margin: 12px 0;
+      }
+      kbd {
+        background: white;
+        border: 1px solid #d7deef;
+        border-bottom-width: 2px;
+        border-radius: 6px;
+        padding: 2px 6px;
+        font: 600 14px system-ui;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid #dce2f0;
+        border-radius: 16px;
+        margin: 28px 0;
+      }
+      dt {
+        font-weight: 650;
+      }
+      dd {
+        margin: 0 0 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav><a href="/">NexBoard</a><a class="cta" href="/">Open whiteboard ↗</a></nav>
+    <main>
+      <h1>Draw a flowchart with curved arrows</h1>
+      <p>
+        Start with an order that needs approval. Use a rectangle for the review step and a diamond
+        for the decision. You can do this on a blank NexBoard canvas without creating an account.
+      </p>
+      <img
+        src="/flowchart.png"
+        width="1280"
+        height="800"
+        alt="A blue Review rectangle connected to a green Approve? diamond by a curved arrow. The middle handle controls the bend."
+      />
+      <h2>Build the approval flow</h2>
+      <ol>
+        <li>
+          Press <kbd>R</kbd> and drag a rectangle. Pick a blue fill in the properties panel.
+          Double-click inside it, type <strong>Review</strong> and press <kbd>Enter</kbd>.
+        </li>
+        <li>
+          Press <kbd>D</kbd> and draw a diamond to the right. Give it a green fill and label it
+          <strong>Approve?</strong>. The label moves with its shape.
+        </li>
+        <li>
+          Press <kbd>A</kbd> and drag from the rectangle to the diamond. Pull the middle dot upward.
+          To change the curve later, press <kbd>V</kbd>, click the arrow and move that dot again.
+          Choose <strong>Straighten</strong> to remove the bend.
+        </li>
+        <li>
+          Add two destinations, <strong>Ship</strong> and <strong>Revise</strong>. Connect them to
+          the decision. Double-click empty space beside each arrow to add <strong>Yes</strong> or
+          <strong>No</strong>.
+        </li>
+        <li>
+          Press <kbd>Shift</kbd> + <kbd>1</kbd> to fit the full diagram. Choose
+          <strong>Export PNG</strong> to share the whole drawing without the grid, toolbars or
+          selection marks.
+        </li>
+      </ol>
+      <h2>Make changes faster</h2>
+      <dl>
+        <dt>Select and style several shapes</dt>
+        <dd>
+          Shift-click each object or drag around the group with the selection tool. For all shapes
+          of one type, select an example and press Shift + S. Change their fill or stroke together.
+        </dd>
+        <dt>Navigate with a trackpad</dt>
+        <dd>
+          Swipe with two fingers to pan. Pinch to zoom, or hold Ctrl or Command while scrolling.
+          Press Shift + 2 to frame the selection.
+        </dd>
+        <dt>Repeat a tool</dt>
+        <dd>
+          Press Q to lock the current drawing tool. Press Q again to return to automatic selection
+          after drawing a shape. Press ? for the full shortcut list.
+        </dd>
+        <dt>Clear and recover</dt>
+        <dd>
+          The trash button at the bottom right clears the board in one click. Choose Undo before
+          reloading or closing the tab to recover it.
+        </dd>
+      </dl>
+      <h2>Where is my drawing saved?</h2>
+      <p>
+        NexBoard keeps one current drawing in this browser’s local storage. Clearing site data or
+        ending a private browsing session can remove it. Export a PNG before switching devices. The
+        image is a flat copy and cannot restore editable shapes.
+      </p>
+      <a class="cta" href="/">Start drawing ↗</a>
+    </main>
+  </body>
+</html>

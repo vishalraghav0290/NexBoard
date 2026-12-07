@@ -1,10 +1,392 @@
-@import "tailwindcss";
-
-html, body {
+@import 'tailwindcss';
+html,
+body {
   margin: 0;
-  padding: 0;
   overflow: hidden;
   overscroll-behavior: none;
+}
+main {
+  height: 100dvh;
+  width: 100vw;
+  position: relative;
+  --paper: white;
+  --edge: #dfe3ee;
+  --ink: #26324a;
+  --muted: #64718b;
+  --soft: #f1f4fa;
+  --accent: #5046d9;
+  --active: #e8e9ff;
+  --red: #c9374b;
+  font:
+    13px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    Inter,
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+}
+main.dark {
+  --paper: #242732;
+  --edge: #3c4050;
+  --ink: #f2f4fc;
+  --muted: #abb5cd;
+  --soft: #343844;
+  --active: #444076;
+  --accent: #b1adff;
+  --red: #ffabb0;
+  color-scheme: dark;
+}
+button,
+.rainbow {
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 9px;
+  font-weight: 550;
+  transition:
+    background 0.14s,
+    color 0.14s;
+}
+button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+button:enabled:hover {
+  background-color: var(--soft);
+}
+button:focus-visible,
+a:focus-visible,
+.rainbow:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+button[aria-pressed='true'],
+button[aria-pressed='true']:hover {
+  background: var(--active);
+  color: var(--accent);
+}
+svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.9;
+  flex: none;
+}
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow:
+    0 3px 12px #18234509,
+    0 1px 3px #18234508;
+}
+aside,
+.tools,
+.actions,
+footer,
+.utilities,
+.notice {
+  position: absolute;
+  z-index: 2;
+}
+aside {
+  left: 16px;
+  top: 16px;
+  pointer-events: none;
+}
+aside > * {
+  pointer-events: auto;
+}
+.brand {
+  height: 46px;
+  padding: 0 14px;
+  gap: 10px;
+  font-size: 16px;
+  letter-spacing: -0.65px;
+}
+.brand svg:first-child {
+  color: var(--accent);
+}
+.brand svg:last-child {
+  color: var(--muted);
+  width: 14px;
+}
+.properties {
+  padding: 15px;
+  width: 216px;
+  margin-top: 12px;
+  max-height: calc(100dvh - 154px);
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.properties header,
+dialog header {
+  font-size: 14px;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+.properties section {
+  margin: 14px 0 10px;
+}
+.properties h3 {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+.properties p {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.row,
+.tools,
+.actions,
+footer,
+footer .panel,
+.utilities,
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.row + .row {
+  margin-top: 5px;
+}
+.row button {
+  flex: 1;
+  font-size: 12px;
+  background: var(--soft);
+  padding: 4px;
+  text-transform: capitalize;
+}
+.row button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  background: var(--active);
+}
+.row button:hover {
+  color: var(--accent);
+}
+.row b {
+  width: 20px;
+  background: currentColor;
+  border-radius: 4px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+.swatches button,
+.rainbow {
+  padding: 0;
+  height: 28px;
+  min-height: 0;
+  border: 1px solid #838ba53b;
+  border-radius: 7px;
+}
+.swatches button[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.swatches svg {
+  width: 14px;
+  color: #fff;
+  filter: drop-shadow(0 1px 2px #27334f88);
+}
+.swatches button:first-child svg {
+  color: var(--muted);
+}
+.rainbow {
+  background: conic-gradient(#ffc5d2, #ffdd96, #95edcd, #a4caff, #d1b5ff, #ffc5d2);
+  position: relative;
+}
+.rainbow input {
+  opacity: 0;
   width: 100%;
   height: 100%;
+  cursor: pointer;
+}
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.subtle {
+  font-size: 12px;
+  padding: 0;
+  color: var(--accent);
+  min-height: 20px;
+}
+.tools,
+.actions,
+.utilities,
+footer .panel {
+  padding: 5px;
+}
+.tools {
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 2px;
+}
+.tools button {
+  width: 38px;
+  height: 36px;
+  position: relative;
+  padding: 6px 9px 10px 6px;
+}
+.tools small {
+  position: absolute;
+  bottom: 1px;
+  right: 4px;
+  color: var(--muted);
+  font-size: 9px;
+}
+.tools button:last-child {
+  padding: 6px;
+}
+.tools i {
+  height: 22px;
+  width: 1px;
+  background: var(--edge);
+  margin: 0 3px;
+}
+.actions {
+  right: 16px;
+  top: 16px;
+}
+button.primary,
+button.primary:hover:enabled {
+  background: #5145cf;
+  color: white;
+  padding: 9px 12px;
+}
+footer,
+.utilities {
+  bottom: 16px;
+}
+footer {
+  left: 16px;
+  gap: 10px;
+}
+.utilities {
+  right: 16px;
+}
+.danger {
+  color: var(--red);
+}
+.notice {
+  bottom: 19px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  color: #fff;
+  background: #232a42;
+  padding: 5px 14px;
+}
+.notice button {
+  color: #c9c7ff;
+}
+.notice button:hover:enabled {
+  background: #ffffff18;
+}
+dialog.panel {
+  color: var(--ink);
+  width: min(94vw, 490px);
+  max-height: 85dvh;
+  margin: auto;
+  padding: 20px;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #13183250;
+  backdrop-filter: blur(2px);
+}
+dialog header,
+dialog > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--edge);
+}
+kbd {
+  font: 12px/1.55 system-ui;
+  color: var(--muted);
+  text-align: right;
+}
+dialog a {
+  display: inline-block;
+  color: var(--accent);
+  margin-top: 14px;
+}
+textarea[aria-label] {
+  position: fixed;
+  z-index: 5;
+  background: #fff;
+  color: #1c2741;
+  resize: none;
+  border: 2px solid #7369ed;
+  border-radius: 8px;
+  outline: none;
+  padding: 6px 8px;
+  white-space: pre;
+  box-shadow: 0 4px 15px #13254320;
+}
+@media (max-width: 880px) {
+  .tools {
+    top: 72px;
+    max-width: calc(100vw - 20px);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .tools button {
+    flex: none;
+    width: 32px;
+  }
+  .properties {
+    margin-top: 68px;
+    max-height: calc(100dvh - 207px);
+  }
+  .notice {
+    bottom: 74px;
+  }
+}
+@media (max-width: 540px) {
+  .actions span,
+  .tools small {
+    display: none;
+  }
+  .tools button {
+    width: 28px;
+    padding: 4px;
+  }
+  footer,
+  .utilities {
+    bottom: 8px;
+  }
+  footer {
+    left: 8px;
+    gap: 4px;
+  }
+  .utilities {
+    right: 8px;
+  }
+  footer button,
+  .utilities button {
+    padding: 5px;
+  }
+  .notice {
+    min-width: max-content;
+    max-width: 95vw;
+  }
 }

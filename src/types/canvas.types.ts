@@ -16,6 +16,8 @@ export type ToolType =
   | 'freehand'
   | 'rectangle'
   | 'ellipse'
+  | 'diamond'
+  | 'arrow'
   | 'line'
   | 'text'
   | 'eraser';
@@ -30,7 +32,7 @@ export type Theme        = 'light' | 'dark';
 
 // ─── Canvas element ───────────────────────────────────────────────────────────
 
-export type ElementType = 'freehand' | 'rectangle' | 'ellipse' | 'line' | 'text';
+export type ElementType = 'freehand' | 'rectangle' | 'ellipse' | 'diamond' | 'arrow' | 'line' | 'text';
 
 export type CanvasElement = {
   id: string;
@@ -43,6 +45,7 @@ export type CanvasElement = {
   strokeColor: string;
   strokeWidth: number;
   text?: string;
+  bend?: Point;
   fontSize?: string;
   fillColor?: string;
   opacity?: number;
