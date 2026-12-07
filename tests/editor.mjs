@@ -55,11 +55,56 @@ try {
     (await items()).map((item) => item.x),
     [326, 348],
   )
+  await key('r')
+  await drag(580, 390, 780, 480)
+  await key('Shift+KeyS')
+  await page.keyboard.type('tart')
+  assert.equal(await page.locator('textarea').inputValue(), 'Start')
+  await key('Escape')
+  await page.mouse.click(680, 445)
+  await page.keyboard.type('Vote')
+  assert.equal(await page.locator('textarea').inputValue(), 'Vote')
+  await key('Escape')
   await click('Clear canvas')
   await key('v')
   await page.getByRole('button', { name: 'dots', exact: true }).click()
-  await key('r')
+  // Use real keyboard input rather than filling an unfocused field.
+  const typing = page.locator('textarea')
+  await page.getByRole('button', { name: 'Rectangle', exact: true }).click()
   await drag(310, 270, 520, 380)
+  await page.keyboard.type('Start here')
+  assert.equal(await typing.inputValue(), 'Start here')
+  const appearance = await typing.evaluate((el) => {
+    const css = getComputedStyle(el)
+    return [
+      document.activeElement === el,
+      el.placeholder,
+      css.backgroundColor,
+      css.borderWidth,
+      css.outlineStyle,
+      css.boxShadow,
+    ]
+  })
+  assert.deepEqual(appearance, [true, '', 'rgba(0, 0, 0, 0)', '0px', 'none', 'none'])
+  await key('Shift+Enter')
+  await page.keyboard.type('Next')
+  await key('Enter')
+  assert.equal((await items())[0].text, 'Start here\nNext')
+  await page.getByRole('button', { name: 'Rectangle', exact: true }).click()
+  await page.mouse.dblclick(400, 325)
+  assert.ok(await typing.evaluate((el) => document.activeElement === el))
+  await page.keyboard.type('Hello')
+  await key('Enter')
+  assert.equal((await items())[0].text, 'Hello')
+  assert.equal((await items()).length, 1)
+  await page.getByRole('button', { name: 'Text', exact: true }).click()
+  await page.mouse.click(400, 325)
+  await page.keyboard.type('Cancel me')
+  assert.equal(await typing.inputValue(), 'Cancel me')
+  await key('Escape')
+  assert.equal((await items())[0].text, 'Hello')
+  await key('v')
+  await page.mouse.click(400, 325)
   await click('Fill #dbe4ff')
   await click('dashed')
   assert.equal((await items())[0].fillColor, '#dbe4ff')

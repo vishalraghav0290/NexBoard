@@ -329,18 +329,20 @@ dialog a {
   color: var(--accent);
   margin-top: 14px;
 }
-textarea[aria-label] {
+textarea.canvas-editor,
+textarea.canvas-editor:focus {
   position: fixed;
   z-index: 5;
-  background: #fff;
-  color: #1c2741;
+  appearance: none;
+  background: transparent;
   resize: none;
-  border: 2px solid #7369ed;
-  border-radius: 8px;
+  border: 0;
   outline: none;
-  padding: 6px 8px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
   white-space: pre;
-  box-shadow: 0 4px 15px #13254320;
+  box-shadow: none;
 }
 @media (max-width: 880px) {
   .tools {
