@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How to draw a URL shortener system design diagram | NexBoard</title>
+    <meta
+      name="description"
+      content="Sketch a URL shortener in NexBoard. Follow a short link through a redirect service, cache and database, then draw a cache miss and an unknown code."
+    />
+    <link rel="canonical" href="https://nexboard.vishalraghav.dev/system-design.html" />
+    <link rel="icon" href="/n.png" />
+    <meta property="og:title" content="Draw a URL shortener system diagram" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://nexboard.vishalraghav.dev/system-design.html" />
+    <meta property="og:image" content="https://nexboard.vishalraghav.dev/flowchart.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/guide.css" />
+    <meta property="og:site_name" content="NexBoard" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        "headline": "Draw a URL shortener system diagram",
+        "url": "https://nexboard.vishalraghav.dev/system-design.html",
+        "mainEntityOfPage": "https://nexboard.vishalraghav.dev/system-design.html",
+        "isPartOf": {
+          "@type": "WebSite",
+          "@id": "https://nexboard.vishalraghav.dev/#website",
+          "name": "NexBoard",
+          "alternateName": "NexBoard by Vishal Raghav",
+          "publisher": {
+            "@id": "https://nexboard.vishalraghav.dev/#creator"
+          },
+          "url": "https://nexboard.vishalraghav.dev/"
+        },
+        "author": {
+          "@type": "Person",
+          "@id": "https://nexboard.vishalraghav.dev/#creator",
+          "name": "Vishal Raghav",
+          "url": "https://vishalraghav.dev/",
+          "sameAs": "https://github.com/vishalraghav0290"
+        },
+        "about": {
+          "@type": "WebApplication",
+          "name": "NexBoard",
+          "@id": "https://nexboard.vishalraghav.dev/#app",
+          "url": "https://nexboard.vishalraghav.dev/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <nav><a href="/">NexBoard</a><a class="cta" href="/">Open whiteboard ↗</a></nav>
+    <main>
+      <h1>Draw a URL shortener system diagram</h1>
+      <p>
+        What happens when someone opens <code>go.example/abc</code>? Use NexBoard to trace one
+        request from a browser to a destination. Start with the read path. Leave link creation and
+        click counts for a second diagram.
+      </p>
+      <figure>
+        <svg
+          viewBox="0 0 560 350"
+          role="img"
+          aria-labelledby="diagram-title diagram-desc"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <title id="diagram-title">Short link lookup</title>
+          <desc id="diagram-desc">
+            The browser requests /abc from the redirect service. The service checks a cache and
+            queries the database on a miss. It returns a redirect to the browser when it finds a
+            match.
+          </desc>
+          <defs>
+            <marker
+              id="tip"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M0 0L10 5L0 10Z" fill="#465875" />
+            </marker>
+          </defs>
+          <g stroke-width="2">
+            <rect x="10" y="78" width="152" height="76" rx="12" fill="#eef2ff" stroke="#8798d6" />
+            <rect x="320" y="78" width="230" height="76" rx="12" fill="#ede9fe" stroke="#9480d5" />
+            <rect x="10" y="266" width="152" height="66" rx="12" fill="#dcfce7" stroke="#6bae94" />
+            <rect x="320" y="266" width="230" height="66" rx="12" fill="#ffefcd" stroke="#d9a452" />
+            <path
+              d="M162 100H319 M320 138Q241 228 162 138 M352 154L132 265 M435 154V265"
+              fill="none"
+              stroke="#465875"
+              stroke-width="2.6"
+              marker-end="url(#tip)"
+            />
+          </g>
+          <g
+            fill="#27364b"
+            font-family="system-ui, sans-serif"
+            text-anchor="middle"
+            font-size="21"
+            font-weight="600"
+          >
+            <text x="86" y="123">Browser</text>
+            <text x="435" y="123">Redirect service</text>
+            <text x="86" y="306">Cache</text>
+            <text x="435" y="306">Database</text>
+            <g font-size="18" font-weight="500">
+              <text x="241" y="84">1. GET /abc</text>
+              <text x="120" y="224">2. Lookup</text>
+              <text x="492" y="214">3. On miss</text>
+              <text x="240" y="138">4. Redirect</text>
+            </g>
+          </g>
+        </svg>
+        <figcaption>
+          The arrows show requests and the final response for a valid code. A cache hit skips step
+          3. The curved arrow returns the destination to the browser.
+        </figcaption>
+      </figure>
+      <h2>Draw the lookup in four steps</h2>
+      <ol>
+        <li>
+          Open the <a href="/">whiteboard</a>. Press <kbd>R</kbd>, drag a rectangle and type
+          <strong>Browser</strong>. Press <kbd>Enter</kbd>. Draw
+          <strong>Redirect service</strong> to the right, with <strong>Cache</strong> and
+          <strong>Database</strong> below.
+        </li>
+        <li>
+          Press <kbd>A</kbd> and drag from the browser to the service. Double-click empty space
+          above the arrow and type <strong>GET /abc</strong>. Press <kbd>Enter</kbd> to save.
+        </li>
+        <li>
+          Connect the service to both storage boxes. Label the database arrow
+          <strong>On miss</strong>. If the cache already holds the destination for abc, the service
+          can skip the database.
+        </li>
+        <li>
+          Draw an arrow back from the service to the browser. Drag the middle dot down to separate
+          the response from the request. Add <strong>302 Redirect</strong> above the curve.
+        </li>
+      </ol>
+      <h2>Test the diagram with a missing link</h2>
+      <p>
+        Imagine the database has no entry for abc. A cache miss alone cannot tell you the link is
+        missing. Draw a diamond after the database lookup, type <strong>Found?</strong> and add a
+        second outcome, <strong>404 Not Found</strong>. Walk through the three cases out loud. Can
+        someone follow a cache hit, a database hit and a missing code?
+      </p>
+      <p>
+        Press <kbd>Shift</kbd> + <kbd>1</kbd> to see the whole board. Choose
+        <strong>Export PNG</strong> to share a snapshot. Keep the editable drawing in the same
+        browser.
+      </p>
+      <a class="cta" href="/">Start drawing ↗</a>
+    </main>
+    <footer>
+      <a href="/guide.html">Try the flowchart guide</a>
+      <p>
+        <a href="/">NexBoard</a> is a free online whiteboard by
+        <a href="https://vishalraghav.dev/">Vishal Raghav</a>.
+      </p>
+    </footer>
+  </body>
+</html>

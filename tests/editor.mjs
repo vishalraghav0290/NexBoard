@@ -209,6 +209,12 @@ try {
   await key('Shift+1')
   await key('?')
   await page.locator('dialog').waitFor()
+  assert.equal(await page.locator('dialog kbd').count(), 17)
+  assert.equal(await page.locator('dialog nav a').count(), 2)
+  await click('Close')
+  await page.locator('dialog').waitFor({ state: 'hidden' })
+  await click('Keyboard shortcuts (?)')
+  await page.locator('dialog').waitFor()
   await key('Escape')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
@@ -233,21 +239,41 @@ try {
     await page.locator('link[rel=canonical]').getAttribute('href'),
     'https://nexboard.vishalraghav.dev/',
   )
-  assert.equal(
-    JSON.parse(await page.locator('script[type="application/ld+json"]').textContent()).name,
-    'NexBoard',
-  )
-  await page.goto(published + 'guide.html')
-  assert.match(await page.locator('h1').textContent(), /flowchart/)
-  assert.equal(await page.locator('img').evaluate((img) => img.naturalWidth), 1280)
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
-  for (const path of ['robots.txt', 'sitemap.xml']) {
-    const response = await page.request.get(published + path)
-    assert.equal(response.status(), 200)
-    assert.match(await response.text(), /nexboard\.vishalraghav\.dev/)
+  const site = 'https://nexboard.vishalraghav.dev/'
+  const schema = async () =>
+    JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
+  const nodes = (await schema())['@graph']
+  const entity = (type) => nodes.find((node) => node['@type'] === type)
+  assert.equal(entity('WebSite').name, 'NexBoard')
+  assert.equal(entity('WebApplication').author['@id'], entity('Person')['@id'])
+  assert.equal(entity('WebPage').mainEntity['@id'], entity('WebApplication')['@id'])
+  const sitemap = await (await page.request.get(published + 'sitemap.xml')).text()
+  const robots = await (await page.request.get(published + 'robots.txt')).text()
+  assert.ok(robots.includes('Sitemap: ' + site + 'sitemap.xml'))
+  assert.ok(sitemap.includes('<loc>' + site + '</loc>'))
+  const staticPage = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  })
+  await staticPage.goto(published)
+  assert.equal(await staticPage.locator('noscript nav a:visible').count(), 2)
+  for (const path of ['guide.html', 'system-design.html']) {
+    assert.ok(sitemap.includes('<loc>' + site + path + '</loc>'))
+    assert.equal(await staticPage.locator('noscript a[href="/' + path + '"]').count(), 1)
+    await page.goto(published + path)
+    assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), site + path)
+    const article = await schema()
+    assert.equal(article['@type'], 'TechArticle')
+    assert.equal(article.headline, await page.locator('h1').textContent())
+    assert.equal(article.url, site + path)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+    if (path === 'guide.html')
+      assert.equal(await page.locator('img').evaluate((img) => img.naturalWidth), 1280)
+    else assert.equal(await page.getByRole('img', { name: 'Short link lookup' }).count(), 1)
   }
+  await staticPage.close()
   assert.deepEqual(errors, [])
-  console.log('Passed editor, history, export, gesture, reload and mobile checks.')
+  console.log('Passed editor, history, export, gesture, reload, mobile and discovery checks.')
 } finally {
   await browser.close()
   await server.close()

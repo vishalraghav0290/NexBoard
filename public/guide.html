@@ -15,89 +15,41 @@
     <meta property="og:url" content="https://nexboard.vishalraghav.dev/guide.html" />
     <meta property="og:image" content="https://nexboard.vishalraghav.dev/flowchart.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <style>
-      * {
-        box-sizing: border-box;
+    <link rel="stylesheet" href="/guide.css" />
+    <meta property="og:site_name" content="NexBoard" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        "headline": "Draw a flowchart with curved arrows",
+        "url": "https://nexboard.vishalraghav.dev/guide.html",
+        "mainEntityOfPage": "https://nexboard.vishalraghav.dev/guide.html",
+        "isPartOf": {
+          "@type": "WebSite",
+          "@id": "https://nexboard.vishalraghav.dev/#website",
+          "name": "NexBoard",
+          "alternateName": "NexBoard by Vishal Raghav",
+          "publisher": {
+            "@id": "https://nexboard.vishalraghav.dev/#creator"
+          },
+          "url": "https://nexboard.vishalraghav.dev/"
+        },
+        "author": {
+          "@type": "Person",
+          "@id": "https://nexboard.vishalraghav.dev/#creator",
+          "name": "Vishal Raghav",
+          "url": "https://vishalraghav.dev/",
+          "sameAs": "https://github.com/vishalraghav0290"
+        },
+        "about": {
+          "@type": "WebApplication",
+          "name": "NexBoard",
+          "@id": "https://nexboard.vishalraghav.dev/#app",
+          "url": "https://nexboard.vishalraghav.dev/"
+        },
+        "image": "https://nexboard.vishalraghav.dev/flowchart.png"
       }
-      body {
-        margin: 0 auto;
-        padding: 0 24px 72px;
-        max-width: 940px;
-        background: #fafbfe;
-        color: #25314a;
-        font:
-          17px/1.65 system-ui,
-          sans-serif;
-      }
-      nav {
-        padding: 22px 0;
-        border-bottom: 1px solid #dae1ee;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-      a {
-        color: #4f46cb;
-        text-underline-offset: 4px;
-      }
-      nav a {
-        text-decoration: none;
-        font-weight: 700;
-      }
-      .cta {
-        display: inline-block;
-        background: #5145cf;
-        color: white;
-        padding: 10px 17px;
-        border-radius: 10px;
-        text-decoration: none;
-        font-size: 15px;
-        font-weight: 600;
-      }
-      h1 {
-        max-width: 690px;
-        font-size: clamp(36px, 6vw, 56px);
-        line-height: 1.09;
-        letter-spacing: -0.045em;
-        margin: 48px 0 18px;
-      }
-      h2 {
-        font-size: 25px;
-        line-height: 1.25;
-        margin: 32px 0 12px;
-        letter-spacing: -0.025em;
-      }
-      p,
-      ol {
-        max-width: 720px;
-        margin-top: 8px;
-      }
-      li {
-        margin: 12px 0;
-      }
-      kbd {
-        background: white;
-        border: 1px solid #d7deef;
-        border-bottom-width: 2px;
-        border-radius: 6px;
-        padding: 2px 6px;
-        font: 600 14px system-ui;
-      }
-      img {
-        display: block;
-        width: 100%;
-        height: auto;
-        border: 1px solid #dce2f0;
-        border-radius: 16px;
-        margin: 28px 0;
-      }
-      dt {
-        font-weight: 650;
-      }
-      dd {
-        margin: 0 0 14px;
-      }
-    </style>
+    </script>
   </head>
   <body>
     <nav><a href="/">NexBoard</a><a class="cta" href="/">Open whiteboard ↗</a></nav>
@@ -116,8 +68,9 @@
       <h2>Build the approval flow</h2>
       <ol>
         <li>
-          Press <kbd>R</kbd> and drag a rectangle. Pick a blue fill in the properties panel.
-          Double-click inside it, type <strong>Review</strong> and press <kbd>Enter</kbd>.
+          Press <kbd>R</kbd> and drag a rectangle. Type <strong>Review</strong> immediately and
+          press <kbd>Enter</kbd>. Pick a blue fill in the properties panel. Double-click the text to
+          change it. Use <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line.
         </li>
         <li>
           Press <kbd>D</kbd> and draw a diamond to the right. Give it a green fill and label it
@@ -170,5 +123,12 @@
       </p>
       <a class="cta" href="/">Start drawing ↗</a>
     </main>
+    <footer>
+      <a href="/system-design.html">Draw a URL shortener system diagram</a>
+      <p>
+        <a href="/">NexBoard</a> is a free online whiteboard by
+        <a href="https://vishalraghav.dev/">Vishal Raghav</a>.
+      </p>
+    </footer>
   </body>
 </html>

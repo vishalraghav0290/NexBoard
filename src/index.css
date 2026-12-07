@@ -9,6 +9,10 @@ main {
   height: 100dvh;
   width: 100vw;
   position: relative;
+}
+main,
+dialog.panel,
+noscript article {
   --paper: white;
   --edge: #dfe3ee;
   --ink: #26324a;
@@ -25,7 +29,8 @@ main {
     sans-serif;
   color: var(--ink);
 }
-main.dark {
+main.dark,
+body:has(main.dark) dialog.panel {
   --paper: #242732;
   --edge: #3c4050;
   --ink: #f2f4fc;
@@ -324,10 +329,37 @@ kbd {
   color: var(--muted);
   text-align: right;
 }
-dialog a {
-  display: inline-block;
+dialog a,
+noscript a {
   color: var(--accent);
-  margin-top: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+dialog p {
+  margin: 12px 0;
+}
+dialog nav,
+noscript nav {
+  display: flex;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+dialog form button {
+  font-size: 22px;
+  line-height: 1;
+}
+noscript article {
+  padding: 24px;
+  max-width: 560px;
+  margin: auto;
+}
+noscript h2 {
+  font-size: 24px;
+  font-weight: 650;
+}
+noscript p {
+  margin: 12px 0;
 }
 textarea.canvas-editor,
 textarea.canvas-editor:focus {
